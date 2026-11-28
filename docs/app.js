@@ -71,42 +71,6 @@ const NATIVE=!!(window.Capacitor&&typeof Capacitor.isNativePlatform==="function"
   const priv=`<button type="button" data-view="privacy" style="background:none;border:0;padding:0;font:inherit;color:var(--muted);opacity:.85;cursor:pointer">Privacy</button>`;
   const adm=TEAM.club&&TEAM.club.id&&/^https:\/\//.test(TEAM.club.url||"")?` · <a href="${esc(TEAM.club.url.replace(/\/?$/,"/"))}admin/" style="color:var(--muted)">Club admin</a>`:"";
   f.innerHTML=`<span id="footCoach"></span>`+(TEAM.poweredBy===false||NATIVE?priv:`${priv} · <a href="https://touchlinetales.club/?ref=powered-${slug}" target="_blank" rel="noopener">Powered by Touchline Tales</a>`)+adm+(NATIVE?` · <a href="https://touchlinetales.club/app/?switch" style="color:var(--muted)">Switch team</a>`:"");f.hidden=false})();
-// ---------- Christmas (28 Nov 2026): Santa hat on the crest, the odd football (or rugby ball) falling past, a Christmas
-// card from the coaches on the home page and a Christmas badge on December tournaments. On every team from 25 November
-// to 5 January each year, then off by itself. team.js christmas:false turns it off for a team; ?xmas=1 / ?xmas=0 tests it.
-// The falling balls never run for anyone set to reduce motion, and the footer has a switch to stop them on that phone.
-const XMAS=(()=>{let q=null;try{q=new URLSearchParams(location.search).get("xmas")}catch(e){}if(q==="1")return true;if(q==="0"||TEAM.christmas===false)return false;
-  const n=new Date(),m=n.getMonth(),d=n.getDate();return (m===10&&d>=25)||m===11||(m===0&&d<=5)})();
-const XMAS_HAT="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA1NiI+PHBhdGggZD0iTTcgNDNDOSAyNCAyMCA5IDM3IDdjMTEtMSAxOCA2IDIwIDE3bC02IDNjLTItNi02LTktMTEtOC02IDItNSAxMiA0IDI0eiIgZmlsbD0iI2Q0MmEyYSIvPjxwYXRoIGQ9Ik0zNyA3YzExLTEgMTggNiAyMCAxN2wtNiAzYy0yLTYtNi05LTExLTggNC01IDItMTAtMy0xMnoiIGZpbGw9IiNhODFkMWQiIG9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjMiIHk9IjM5IiB3aWR0aD0iNTAiIGhlaWdodD0iMTMiIHJ4PSI2LjUiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSIzIiB5PSI0NiIgd2lkdGg9IjUwIiBoZWlnaHQ9IjYiIHJ4PSIzIiBmaWxsPSIjZTRlOGVhIi8+PGNpcmNsZSBjeD0iNTUiIGN5PSIyOSIgcj0iNy41IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iNTciIGN5PSIzMSIgcj0iNCIgZmlsbD0iI2U0ZThlYSIvPjwvc3ZnPg==";
-const xmasYear=()=>{const n=new Date();return n.getMonth()===0?n.getFullYear()-1:n.getFullYear()};// the Christmas this is (Jan counts as last year's)
-let xmBalls=null;
-function xmBallsOn(){try{return localStorage.getItem("tt-xmas-balls")!=="off"}catch(e){return true}}
-function xmFall(){if(xmBalls)return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const box=document.createElement("div");box.className="xm-fall";box.setAttribute("aria-hidden","true");document.body.appendChild(box);
-  const drop=()=>{if(document.hidden||document.fullscreenElement||box.childElementCount>1)return;const b=document.createElement("i");b.textContent=RUGBY?"🏉":"⚽";
-    b.style.left=(4+Math.random()*88)+"%";b.style.setProperty("--dx",(Math.random()*80-40)+"px");b.style.animationDuration=(8+Math.random()*4)+"s";b.style.fontSize=(18+Math.random()*10)+"px";
-    b.addEventListener("animationend",()=>b.remove());box.appendChild(b)};
-  setTimeout(drop,2500);xmBalls=setInterval(drop,9000)}
-function xmStop(){clearInterval(xmBalls);xmBalls=null;document.querySelectorAll(".xm-fall").forEach(x=>x.remove())}
-function xmFootSwitch(){const f=document.getElementById("siteFoot");if(!f)return;let b=document.getElementById("xmSwitch");
-  if(!b){b=document.createElement("button");b.id="xmSwitch";b.type="button";b.style.cssText="background:none;border:0;padding:0;font:inherit;color:var(--muted);opacity:.85;cursor:pointer";
-    b.onclick=()=>{const on=!xmBallsOn();try{localStorage.setItem("tt-xmas-balls",on?"on":"off")}catch(e){}on?xmFall():xmStop();xmFootSwitch()};f.append(" · ",b)}
-  b.textContent=`🎄 ${xmBallsOn()?"Stop":"Start"} the falling ${RUGBY?"rugby balls":"footballs"}`}
-if(XMAS){document.documentElement.classList.add("xmas");document.documentElement.style.setProperty("--xmhat",`url("${XMAS_HAT}")`);xmFootSwitch();if(xmBallsOn())xmFall()}
-// A December tournament (or one with Christmas in its name) gets a 🎄 badge, all year round in the history.
-const tXmas=t=>!!t&&(/christmas|xmas|festive|santa|jingle|reindeer|boxing day/i.test(t.name||"")||/^\d{4}-12-/.test(t.date||""));
-// The coaches' Christmas card: a noticeboard note (kind "event") whose id starts "xmas-<year>-", shown as a festive card
-// on the home page. No database change: it posts, pushes and expires like any notice.
-const xmIsCard=x=>/^xmas-\d{4}-/.test(x.id||"")&&!x.player;
-function xmCardHtml(){if(!XMAS)return "";const c=NT_ON&&NT?NT.filter(x=>xmIsCard(x)&&ntLive(x)&&x.id.startsWith(`xmas-${xmasYear()}-`))[0]:null;
-  if(c)return `<section class="card xmcard"><div class="xmc-ic" aria-hidden="true">🎄</div><div style="min-width:0"><h3>${esc(c.title)}</h3>${c.body?`<p>${esc(c.body)}</p>`:""}${canWrite?`<div class="btns"><button class="mini" data-ntedit="${esc(c.id)}">Edit</button><button class="mini" data-ntdel="${esc(c.id)}">Take it down</button></div>`:""}</div></section>`;
-  let hid=false;try{hid=localStorage.getItem("tt-xmas-card-skip")===String(xmasYear())}catch(e){}
-  if(!canWrite||hid||!NT_ON||!crCan("notice"))return "";
-  return `<section class="card xmcard xmask"><div class="xmc-ic" aria-hidden="true">🎅</div><div style="min-width:0"><h3>Send the families a Christmas card?</h3><p>A "Merry Christmas from the team" card goes on the home page until 5 January, and to every phone with alerts on if you like. You can change the words first.</p>
-    <div class="btns"><button class="btn gold" id="xmWrite">Write the Christmas card</button><button class="btn ghost" id="xmSkip">Not this year</button></div></div></section>`}
-function xmNewCard(){const y=xmasYear(),nm=TEAM.ageShort?`${TEAM.name||""} ${TEAM.ageShort}`.trim():(TEAM.name||"the team");
-  ntEdit={kind:"event",title:"Merry Christmas from the team! 🎄",body:`Thank you to every player, parent and carer for a brilliant season so far. Have a lovely Christmas and a happy new year, and we'll see you back for more in January.\n\nFrom all the coaches at ${nm}`,player:null,expires:`${y+1}-01-05`,newId:`xmas-${y}-${Date.now().toString(36)}`};
-  setView("notices");window.scrollTo({top:0})}
 let tournaments=[], honours=[], T=null, H=null;
 let matches=[], players=[], view="home", season=null, editing=null, playerView=null, oppView=null;
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -200,7 +164,7 @@ function render(){
   if(PRACTICE&&view!=="live"&&view!=="tl"){matches=matches.filter(m=>!m.practice);PRACTICE=null;if(LV&&LV.id==="practice")LV=null}
   if(setupPending()&&!canWrite&&view!=="login"){main.innerHTML=settingUpView();document.body.classList.toggle("ro",true);return}
   renderTicker();
-  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+bdHomeCard()+myBadgeStrip()+xmCardHtml()+ntHomeCard()+evHomeCard()+homeView();
+  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+bdHomeCard()+myBadgeStrip()+ntHomeCard()+evHomeCard()+homeView();
   else if(view==="setup")main.innerHTML=setupView();
   else if(view==="sponsors")main.innerHTML=sponsorsView();
   else if(view==="fund")main.innerHTML=fundView();
@@ -422,7 +386,7 @@ function tCard(t){
   return `<div class="match tcard c-tournament"><div class="thead">
     <div class="d">${d?multi?`<b>${d.getDate()}–${e.getDate()}</b>${MONTHS[d.getMonth()]}${e.getMonth()!==d.getMonth()?"–"+MONTHS[e.getMonth()]:""}`:`<b>${d.getDate()}</b>${MONTHS[d.getMonth()]}`:"?"}</div>
     <div style="min-width:0"><div class="o">${tLogo(t)?`<img class="badge sm" src="${tLogo(t)}" alt="">`:""}${esc(t.name||"Tournament")}${t.trophy?`<span class="trophy">${trophyIcon(t.trophy)} ${esc(t.trophy)}</span>`:""}</div>
-      <div class="meta"><span class="ctag">Tournament</span>${tXmas(t)?`<span class="ctag xmtag">🎄 Christmas tournament</span>`:""}${multi?`${days.length} days${t.venue?" · ":""}`:""}${esc(t.venue||"")}${st.P?` · P${st.P} W${st.W} D${st.D} L${st.L}`:""}</div>
+      <div class="meta"><span class="ctag">Tournament</span>${multi?`${days.length} days${t.venue?" · ":""}`:""}${esc(t.venue||"")}${st.P?` · P${st.P} W${st.W} D${st.D} L${st.L}`:""}</div>
       ${t.potm?`<div class="potm">⭐ Player of the tournament: ${esc(t.potm)}</div>`:""}${t.notes?`<div class="meta">${esc(t.notes)}</div>`:""}${tWx(t)?`<div class="meta">${esc(tWx(t))}</div>`:""}${tEnd(t)>=todayLocal()&&t.venue?`<div class="meta">${mapLink(tMaps(t),"🧭 Directions")}</div>`:""}</div>
     <div></div></div>${tEnd(t)>=todayLocal()&&tHasInfo(t)?`<div class="tinfo">${tFacts(t).map(([i,v])=>`<div${i==="📣"?' class="tnotice"':""}><span>${i}</span>${esc(v)}</div>`).join("")}<button class="mini" data-tour="${esc(t.id)}">📋 Full details and directions</button></div>`:""}${hasTReport(t)?`<div class="trep" role="button" tabindex="0" data-tour="${esc(t.id)}"><b>📝 Tournament report</b><span>${esc(clip(t.report,150))}</span><em>Read the report →</em></div>`:""}${tTeamsHtml(t)}${tSquad(t).length&&tSquadOpen(t)?`<div class="tteams"><div class="tday">👕 Squad (${tSquad(t).length})</div><div class="tchips">${tSquad(t).map(n=>`<span class="tteam">${esc(n)}</span>`).join("")}</div></div>`:""}
     ${g.length?`<div class="tgames">${games}</div>`:`<p class="hint" style="margin-top:8px">${tEnd(t)>=new Date().toISOString().slice(0,10)?tTeams(t).length&&!tDrawn(t)?"Fixtures to follow once the groups are drawn.":"Tournament entered. Fixtures to follow.":"No games added yet."}</p>`}
@@ -2637,7 +2601,7 @@ function trView(){const t=tournaments.find(x=>x.id===trTour);
   const back=`<button class="btn ghost" data-trback style="align-self:flex-start">← Back</button>`;
   if(!t)return `<div class="stack">${back}<div class="card empty">Tournament not found.</div></div>`;
   const g=tGames(t),st=teamStats(g.filter(result)),has=hasTReport(t);
-  const head=`<section class="card"><div class="o" style="display:flex;align-items:center;gap:10px;font:400 24px var(--display)">${tLogo(t)?`<img class="badge" src="${tLogo(t)}" alt="">`:""}${esc(t.name||"Tournament")}</div>${tXmas(t)?`<div style="margin-top:6px"><span class="ctag xmtag">🎄 Christmas tournament</span></div>`:""}
+  const head=`<section class="card"><div class="o" style="display:flex;align-items:center;gap:10px;font:400 24px var(--display)">${tLogo(t)?`<img class="badge" src="${tLogo(t)}" alt="">`:""}${esc(t.name||"Tournament")}</div>
     <div class="mdinfo" style="margin-top:8px">${[["📅",tRange(t,true)],...(tEnd(t)>=todayLocal()?tFacts(t,true):[["📍",t.venue||""]]),[wxIcon(tWxM(t)),tWx(t)?tWx(t).replace(/^\S+ /,""):""],[t.trophy?trophyIcon(t.trophy):"",t.trophy||""],["⭐",t.potm?`Player of the tournament: ${t.potm}`:""],["⚽",st.P&&!noScores()?`Played ${st.P}, won ${st.W}, drew ${st.D}, lost ${st.L}`:g.length?`${g.length} game${g.length>1?"s":""}`:""]].filter(([,v])=>v).map(([i,v])=>`<div><span>${i}</span>${esc(v)}</div>`).join("")}</div>${tMaps(t)&&tEnd(t)>=todayLocal()?`<div class="btns" style="margin-top:10px"><a class="btn ghost" href="${tMaps(t)}" target="_blank" rel="noopener">🧭 Directions</a></div>`:""}${tEnd(t)>=todayLocal()&&!tHasInfo(t)&&canWrite?`<p class="hint edit-only" style="margin-top:8px">Add the meeting time, kit and what to bring with <b>Edit tournament</b>, and parents will see them here.</p>`:""}</section>`;
   const rep=canWrite&&trWrite?`<section class="card report"><h3>Tournament report</h3><textarea id="trReport" rows="14" placeholder="How did the tournament go? One report for every game. Everyone can read this once it's saved.">${esc(t.report||"")}</textarea>
     <div class="btns"><button class="btn ghost" id="trReportDraft">✨ Start from the games</button></div><p class="hint">The starting point is built from the games, the awards and the player of the tournament. Change anything before you save. Use first names only. Leave a blank line between paragraphs.</p>${tReportAlertable(t)?`<label class="row" style="cursor:pointer"><span><input type="checkbox" id="trReportAlert" checked style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">📣 Tell parents' phones the report is out</span></label><p class="hint">Sent once per tournament, the first time you save a report. Later edits don't send another. The alert doesn't include any scores.</p>`:""}<div class="btns"><button class="btn gold" id="trReportSave">Save report</button><button class="btn ghost" id="trReportCancel">Cancel</button></div></section>`
@@ -5113,7 +5077,7 @@ function ntRow(x,full){const k=NT_KINDS[x.kind]||NT_KINDS.news;
   return `<div class="ntrow${x.pinned?" pin":""}"><div class="ntic">${k[0]}</div><div style="min-width:0"><b>${esc(x.title)}</b>${x.player?` <span class="pill">For ${esc(x.player)}'s family</span>`:""}${x.pinned?` <span class="pill">📌 Pinned</span>`:""}
     ${x.body?`<p style="margin:4px 0 0;white-space:pre-wrap">${esc(full?x.body:clip(x.body,180))}</p>`:""}<span class="hint">${esc(shortDate(x.created))}${x.expires?` · until ${esc(shortDate(x.expires))}`:""}</span>
     ${canWrite&&full?`<div class="btns" style="margin-top:6px"><button class="mini" data-ntedit="${esc(x.id)}">Edit</button><button class="mini" data-ntdel="${esc(x.id)}">Delete</button>${x.player?"":`<button class="mini" data-ntpin="${esc(x.id)}">${x.pinned?"Unpin":"Pin to the top"}</button>`}</div>`:""}</div></div>`}
-function ntHomeCard(){if(!NT_ON||!NT)return "";const L=NT.filter(x=>ntLive(x)&&!(XMAS&&xmIsCard(x))).sort((a,b)=>(b.pinned-a.pinned)||b.created.localeCompare(a.created)).slice(0,2);if(!L.length)return "";
+function ntHomeCard(){if(!NT_ON||!NT)return "";const L=NT.filter(ntLive).sort((a,b)=>(b.pinned-a.pinned)||b.created.localeCompare(a.created)).slice(0,2);if(!L.length)return "";
   return `<section class="card ntcard"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">📌 Noticeboard</h3><button class="mini" data-view="notices">All notices</button></div>${L.map(x=>ntRow(x,false)).join("")}</section>`}
 function noticesView(){if(!NT_ON)return `<div class="stack"><section class="card"><h2 style="margin-top:0">📌 Noticeboard</h2>${canWrite?cnOff("The noticeboard"):`<p class="hint">No notices yet.</p>`}</section></div>`;
   if(ntEdit&&canWrite)return ntForm();const live=NT.filter(ntLive).sort((a,b)=>(b.pinned-a.pinned)||b.created.localeCompare(a.created)),old=NT.filter(x=>!ntLive(x));
@@ -5317,16 +5281,14 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button");i
   if(t.id==="ctReset"||t.id==="ctSave"){let v={};if(t.id==="ctSave"){document.querySelectorAll("[data-ctlv]").forEach(el=>{const k=el.dataset.ctlv;v[k]=el.type==="checkbox"?el.checked:el.value.split(/[^\d]+/).map(Number).filter(x=>x>0&&x<1000)})}
     t.disabled=true;const {error}=await sb.from("team_prefs").upsert({k:"certs",v,updated:new Date().toISOString()});t.disabled=false;if(error){toast("Couldn't save that. Try again.");return}CTP=v;ctEditLv=false;toast("Certificate levels saved.");render();return}
   // noticeboard
-  if(t.id==="xmWrite"){xmNewCard();return}
-  if(t.id==="xmSkip"){try{localStorage.setItem("tt-xmas-card-skip",String(xmasYear()))}catch(e){}render();return}
   if(t.id==="ntNew"){ntEdit={kind:"news",title:"",body:"",player:null,expires:null};render();return}
   if(d.ntkind){ntRead();ntEdit.kind=d.ntkind;render();return}
   if(t.id==="ntCancel"){ntEdit=null;render();return}
-  if(d.ntedit){const x=NT.find(y=>y.id===d.ntedit);if(x){ntEdit=Object.assign({},x);if(view!=="notices")setView("notices");else{render();window.scrollTo({top:0})}}return}
+  if(d.ntedit){const x=NT.find(y=>y.id===d.ntedit);if(x){ntEdit=Object.assign({},x);render();window.scrollTo({top:0})}return}
   if(d.ntdel){if(!confirm("Delete this notice?"))return;const {error}=await sb.from("team_notices").delete().eq("id",d.ntdel);if(error){toast("Couldn't delete it.");return}NT=NT.filter(x=>x.id!==d.ntdel);toast("Notice deleted.");render();return}
   if(d.ntpin){const x=NT.find(y=>y.id===d.ntpin);if(!x)return;const {error}=await sb.from("team_notices").update({pinned:!x.pinned}).eq("id",x.id);if(error){toast("Couldn't change it.");return}x.pinned=!x.pinned;render();return}
   if(t.id==="ntSave"){ntRead();const f=ntEdit;if(!f.title){toast("Add a headline.");return}if(!f.player&&!crCan("notice")){toast("Only the manager or coaches can post to every family.");return}
-    const push=$("#ntPush")&&$("#ntPush").checked,row={id:f.id||f.newId||`${Date.now().toString(36)}-${(f.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"note").slice(0,30)}`,kind:f.kind,title:f.title,body:f.body,player:f.player,expires:f.expires,pinned:!!f.pinned,author:myCoachEmail()};
+    const push=$("#ntPush")&&$("#ntPush").checked,row={id:f.id||`${Date.now().toString(36)}-${(f.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"note").slice(0,30)}`,kind:f.kind,title:f.title,body:f.body,player:f.player,expires:f.expires,pinned:!!f.pinned,author:myCoachEmail()};
     ntBusy=true;render();const {error}=await sb.from("team_notices").upsert(row);ntBusy=false;if(error){toast("Couldn't save the notice. Try again.");render();return}
     await loadNotices();ntEdit=null;let msg="Notice posted.";if(push){const r=await alSend({notice:row.id});msg=r==null?"Notice posted. (Phone alerts aren't switched on for this team, so it's on the site only.)":r>0?`Notice posted and sent to ${r} phone${r===1?"":"s"}.`:"Notice posted. No phones with alerts on to send it to yet."}
     toast(msg);render();return}
