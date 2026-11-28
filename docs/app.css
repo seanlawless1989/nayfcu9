@@ -999,3 +999,18 @@ a.maplink{color:var(--club);font-weight:700;text-decoration:none}a.maplink:hover
 .sxblks{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .sxb{flex:0 0 auto;display:flex;flex-direction:column;padding:7px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);font-size:14px}
 .sxb small{color:var(--muted);font-size:12px}.sxb.on{border-color:var(--club);box-shadow:inset 0 0 0 1px var(--club)}
+
+/* Christmas (28 Nov 2026): on from 25 Nov to 5 Jan, set by app.js (html.xmas). Santa hat on the crest, falling balls,
+   the coaches' Christmas card and the Christmas tournament tag. */
+.xmas .homebtn{position:relative}
+.xmas .homebtn::after{content:"";position:absolute;width:64%;aspect-ratio:64/56;right:-22%;top:-27%;background:var(--xmhat) no-repeat center/contain;transform:rotate(20deg) scaleX(-1);pointer-events:none}
+.xm-fall{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.xm-fall i{position:absolute;top:-48px;font-style:normal;line-height:1;opacity:.9;animation:xmfall 10s linear forwards;will-change:transform}
+@keyframes xmfall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--dx),55vh) rotate(270deg)}100%{transform:translate(0,calc(100vh + 96px)) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.xm-fall{display:none}}
+@media print{.xm-fall,.xmas .homebtn::after{display:none}}
+.xmcard{display:flex;gap:14px;align-items:flex-start;border-left:6px solid #C62828;background:linear-gradient(135deg,var(--card) 0 62%,rgb(198 40 40 / .09) 100%)}
+.xmcard h3{margin:0 0 6px;font:400 21px/1.15 var(--display);text-transform:none;letter-spacing:0;color:var(--ink)}.xmcard h3:before{display:none}.xmcard p{margin:0 0 8px;white-space:pre-wrap}.xmcard .btns{margin-top:4px}
+.xmc-ic{font-size:40px;line-height:1;flex:none}
+.xmask{border-left-color:#1E7B3C}
+.ctag.xmtag{background:#C62828;color:#fff}
