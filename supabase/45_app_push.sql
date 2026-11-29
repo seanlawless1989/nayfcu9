@@ -16,7 +16,8 @@ begin
   end if;
   if p_endpoint like 'app:fcm:%' then
     -- an FCM registration token: letters, digits and - _ : only
-    if p_endpoint !~ '^app:fcm:[A-Za-z0-9_:-]{20,400}$' then raise exception 'Not a push address'; end if;
+    -- (Postgres regexes allow at most {,255} repeats, so the length is checked separately)
+    if p_endpoint !~ '^app:fcm:[A-Za-z0-9_:-]+$' or length(p_endpoint) not between 28 and 408 then raise exception 'Not a push address'; end if;
   elsif host is null
      or not (host = 'fcm.googleapis.com' or host like '%.push.services.mozilla.com' or host = 'web.push.apple.com'
              or host like '%.push.apple.com' or host like '%.notify.windows.com') then
