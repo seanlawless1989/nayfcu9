@@ -3,7 +3,7 @@
 # with an App Store Connect API key. Repository secrets it uses, see app/README.md:
 #   APPLE_TEAM_ID              the 10-character Team ID (developer.apple.com > Membership details)
 #   ASC_KEY_ID, ASC_ISSUER_ID  an App Store Connect API key with the Admin role (Users and Access > Integrations)
-#   ASC_KEY_P8_B64             that key's .p8 file as base64
+#   ASC_KEY_P8_B64             that key's .p8 file: paste it as it is (open it in TextEdit), or as base64
 #   GOOGLE_SERVICE_INFO_PLIST  the iOS app's GoogleService-Info.plist from Firebase (needed for match alerts)
 name: Build the iPhone app
 on:
@@ -42,7 +42,10 @@ jobs:
       - name: API key
         env:
           P8: ${{ secrets.ASC_KEY_P8_B64 }}
-        run: echo "$P8" | base64 -d > "$RUNNER_TEMP/asc.p8"
+        run: |
+          # the .p8 file pasted as it is, or as base64
+          if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P8" > "$RUNNER_TEMP/asc.p8"
+          else echo "$P8" | base64 -d > "$RUNNER_TEMP/asc.p8"; fi
       - name: Archive
         working-directory: app/ios/App
         run: |

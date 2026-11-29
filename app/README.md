@@ -41,7 +41,7 @@ touchlinetales.club, so a change to the sites reaches the app straight away with
 2. **GitHub secrets** (nayfcu9 > Settings > Secrets and variables > Actions):
    `GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST` (paste each file's contents),
    `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_B64` (App Store Connect > Users and Access >
-   Integrations > App Store Connect API, role Admin; base64 the .p8 file),
+   Integrations > App Store Connect API, role Admin; paste the .p8 file's text as it is, or base64),
    and for Android signing `TT_UPLOAD_KEYSTORE_B64`, `TT_UPLOAD_KEYSTORE_PASSWORD`, `TT_UPLOAD_KEY_ALIAS`,
    `TT_UPLOAD_KEY_PASSWORD` (make the key once:
    `keytool -genkey -v -keystore upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`, keep it safe:
