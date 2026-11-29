@@ -65,10 +65,11 @@ jobs:
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" archive \
-            DEVELOPMENT_TEAM=${{ secrets.APPLE_TEAM_ID }} CODE_SIGN_STYLE=Automatic \
-            MARKETING_VERSION=${{ inputs.version }} CURRENT_PROJECT_VERSION=${{ inputs.build_number }} \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
-            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }}
+            DEVELOPMENT_TEAM=${{ secrets.APPLE_TEAM_ID }} MARKETING_VERSION=${{ inputs.version }} CURRENT_PROJECT_VERSION=${{ inputs.build_number }} \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER=
+          # The team has no registered iPhones, so Xcode can't make a development profile for the archive.
+          # The archive is signed ad hoc (keeping the push entitlement) and the export step below signs it
+          # for the App Store with an Apple-managed distribution certificate.
       - name: Upload to App Store Connect
         working-directory: app/ios/App
         run: |
