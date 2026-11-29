@@ -1113,7 +1113,7 @@ async function npGet(create){if(!NPUSH)return null;
   const p=create?await NPUSH.requestPermissions():await NPUSH.checkPermissions();
   if(p.receive!=="granted"){if(p.receive==="denied")AL.denied=true;return create?"denied":null}AL.denied=false;
   if(NPLAT==="android")try{await NPUSH.createChannel({id:"match_alerts",name:"Match alerts",description:"Kick-off, goals and full time",importance:5,visibility:1})}catch(e){}
-  const {token}=await NPUSH.getToken();if(!token)return null;try{localStorage.setItem(SK+".appPush","1")}catch(e){}return npSub(token)}
+  const {token}=await NPUSH.getToken();if(!token)return null;return npSub(token)}
 // alert links: Newton Aycliffe U9s' own domain isn't in the app, so its alerts open its touchlinetales.club copy
 const npUrl=u=>String(u||"").replace(/^https:\/\/(www\.)?nayfootball\.club/,"https://touchlinetales.club/newton-aycliffe-u9s");
 if(NPUSH){NPUSH.addListener("notificationActionPerformed",e=>{const u=npUrl(e&&e.notification&&e.notification.data&&e.notification.data.url);if(/^https:\/\/touchlinetales\.club\//.test(u))location.href=u});
@@ -1137,7 +1137,7 @@ async function alOn(){if(AL.busy)return;AL.busy=true;render();
   try{let sub;if(NATIVE){sub=await npGet(true);if(sub==="denied"){AL.denied=true;toast("Alerts weren't allowed. Turn on notifications for Touchline Tales in your phone's Settings.");return}if(!sub)throw new Error("no token")}
     else{if(await Notification.requestPermission()!=="granted"){toast("Alerts weren't allowed on this phone.");return}
     const r=await navigator.serviceWorker.ready;sub=(await r.pushManager.getSubscription())||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:alKey(CFG.vapidPublicKey)})}
-    const ep=await alSave(sub);AL.sub=sub;sb.functions.invoke("notify",{body:fnBody({test:ep})}).catch(()=>{});toast("Alerts are on. You should get a test one now.")}
+    const ep=await alSave(sub);if(NATIVE)try{localStorage.setItem(SK+".appPush","1")}catch(e){}AL.sub=sub;sb.functions.invoke("notify",{body:fnBody({test:ep})}).catch(()=>{});toast("Alerts are on. You should get a test one now.")}
   catch(e){toast("Couldn't turn alerts on. Try again in a moment.")}finally{AL.busy=false;render()}}
 async function alTest(){if(!AL.sub)return;AL.busy=true;render();try{const {data,error}=await sb.functions.invoke("notify",{body:fnBody({test:AL.sub.endpoint})});toast(!error&&data&&data.test>0?"Test alert sent. It should arrive in a few seconds.":"The test alert didn't go. Turn alerts off and on again.")}catch(e){toast("Couldn't send a test alert. Check your connection.")}finally{AL.busy=false;render()}}
 async function alOff(){if(!AL.sub)return;AL.busy=true;render();try{const ep=AL.sub.endpoint;await AL.sub.unsubscribe();await sb.rpc("push_unsubscribe",{p_endpoint:ep});AL.sub=null;toast("Alerts are off on this phone.")}catch(e){toast("Couldn't turn alerts off. Try again.")}finally{AL.busy=false;render()}}
