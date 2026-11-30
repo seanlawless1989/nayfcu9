@@ -4930,7 +4930,7 @@ function lmCounts(list){const out={};(list||[]).forEach(m=>((m.live&&m.live.even
 // page. The card's colour goes by games played this season, so everyone can reach gold by turning up:
 // bronze under 10 games, silver 10 to 24, gold 25 and up. Player of the month this season makes it a "Star" card.
 // Scores-based numbers (goals, assists, clean sheets) are left off for visitors when the team keeps scores back.
-const PC_TIERS={bronze:{a:"#E7B98A",b:"#9A6235",ink:"#2B1A0C",line:"#F6D7B5",name:"Bronze"},silver:{a:"#F1F4F6",b:"#9AA6AF",ink:"#1E262C",line:"#FFFFFF",name:"Silver"},gold:{a:"#FCE79A",b:"#C9962A",ink:"#2A1F05",line:"#FFF3C4",name:"Gold"},star:{a:"#1C4A33",b:"#0B1F15",ink:"#F2C230",line:"#F2C230",name:"Star"}};
+const PC_TIERS={bronze:{a:"#E7B98A",b:"#9A6235",ink:"#2B1A0C",line:"#F6D7B5",name:"Bronze"},silver:{a:"#F1F4F6",b:"#9AA6AF",ink:"#1E262C",line:"#FFFFFF",name:"Silver"},gold:{a:"#FCE79A",b:"#C9962A",ink:"#2A1F05",line:"#FFF3C4",name:"Gold"},platinum:{a:"#E4EEF7",b:"#5F7A93",ink:"#0E1B28",line:"#FFFFFF",name:"Platinum"},star:{a:"#1C4A33",b:"#0B1F15",ink:"#F2C230",line:"#F2C230",name:"Star"}};
 function pcPos(n,list){const c={};list.forEach(m=>((m.live&&m.live.events)||[]).forEach(e=>{if(e.k!=="ko"||!Array.isArray(e.line))return;const i=e.line.indexOf(n);if(i<0)return;const F=FORMS[e.form];if(!F)return;const l=F&&F.label&&F.label[i];if(l)c[l]=(c[l]||0)+1}));
   return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||""}
 function pcData(n){const list=seasonMatches(),o=playerStats(list)[n]||{apps:0,goals:0,assists:0,potm:0,gk:0,cs:0},lm=lmCounts(list)[n]||{},sc=!noScores();
@@ -4938,9 +4938,9 @@ function pcData(n){const list=seasonMatches(),o=playerStats(list)[n]||{apps:0,go
   const S=[["GMS",o.apps||0]];
   if(RUGBY){if(sc)S.push(["TRY",o.goals||0],["PTS",o.pts||0]);S.push(["POT",(o.potm||0)+tpotm],["MED",med]);[["TKL",(lm.tackle||0)+(lm.save||0)],["BRK",lm.break||0],["TOV",lm.turnover||0],["CRY",lm.carry||0]].forEach(x=>S.length<6&&S.push(x))}
   else{if(sc)S.push(["GLS",o.goals||0],["AST",o.assists||0]);S.push(["POT",(o.potm||0)+tpotm],["MED",med]);
-    const more=(o.gk?[sc?["CS",o.cs||0]:null,["SAV",lm.save||0]]:[]).concat([["SHT",(lm.shot||0)+(lm.sot||0)+(lm.post||0)],["TKL",(lm.tackle||0)+(lm.block||0)],["SKL",(lm.skill||0)+(lm.chance||0)]]).filter(Boolean);more.forEach(x=>S.length<6&&S.push(x))}
+    const more=(o.gk?[sc?["CS",o.cs||0]:null,["SAV",lm.save||0]]:[]).concat([["TKL",(lm.tackle||0)+(lm.block||0)],["SKL",(lm.skill||0)+(lm.chance||0)]]).filter(Boolean);more.forEach(x=>S.length<6&&S.push(x))}
   const apps=o.apps||0,star=pomOf(n).some(x=>seasonOf(x.month+"-15")===season);
-  return {n,num:numOf(n),pos:pcPos(n,list),tier:star?"star":apps>=25?"gold":apps>=10?"silver":"bronze",stats:S.slice(0,6),apps,photo:PHOTOS[n]||""}}
+  return {n,num:numOf(n),pos:pcPos(n,list),tier:star?"star":apps>=30?"platinum":apps>=20?"gold":apps>=10?"silver":"bronze",stats:S.slice(0,6),apps,photo:PHOTOS[n]||""}}
 const pcCache={};
 function pcImg(src){return new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=src})}
 async function pcCanvas(d){const W=600,H=860,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),T=PC_TIERS[d.tier];
@@ -4987,7 +4987,7 @@ function cardsView(){const sq=players.filter(inGames).sort((a,b)=>(+a.num||99)-(
   if(pcOpen&&sq.some(p=>p.name===pcOpen))return `<div class="stack"><button class="btn ghost" data-pcback style="align-self:flex-start">← All cards</button>
     <section class="card stack" style="align-items:center">${pcTag(pcOpen,"big")}<div class="btns" style="justify-content:center"><button class="btn gold" data-pcshare="${esc(pcOpen)}">Share or save the card</button><button class="btn ghost" data-player="${esc(pcOpen)}">${esc(pcOpen)}'s page</button></div></section></div>`;
   return `<div class="stack"><section class="card"><h2 style="margin-top:0">🃏 Player cards · ${esc(season)}</h2>
-    <p class="hint" style="margin:0">A card for every ${esc(PL.replace(/s$/,""))}, made from this season's games. The big number is the shirt number. Cards go <b>bronze</b>, then <b>silver</b> at 10 games and <b>gold</b> at 25, and a player of the month gets a <b>Star</b> card. Tap a card to share it.</p></section>
+    <p class="hint" style="margin:0">A card for every ${esc(PL.replace(/s$/,""))}, made from this season's games. The big number is the shirt number. Cards go <b>bronze</b>, then <b>silver</b> at 10 games, <b>gold</b> at 20 and <b>platinum</b> at 30, and a player of the month gets a <b>Star</b> card. Tap a card to share it.</p></section>
     <div class="pcgrid">${sq.map(p=>`<button class="pcbtn" data-pcopen="${esc(p.name)}">${pcTag(p.name)}</button>`).join("")||`<div class="card empty">No players yet.</div>`}</div></div>`}
 function pcPlayerCard(n){if(!gameName(n))return "";return `<section class="card stack pcside"><h3 style="margin:0">🃏 Player card</h3><button class="pcbtn" data-pcopen="${esc(n)}">${pcTag(n)}</button><div class="btns"><button class="btn ghost" data-pcshare="${esc(n)}">Share or save</button></div></section>`}
 
