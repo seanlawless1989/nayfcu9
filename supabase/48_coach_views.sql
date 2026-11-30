@@ -33,7 +33,7 @@ grant execute on function public.log_coach_view(text) to authenticated;
 create or replace function public.tt_coach_views() returns json
 language plpgsql stable security definer set search_path = '' as $$
 declare
-  s text; v jsonb; out jsonb := '[]'::jsonb;
+  s text; v jsonb; w jsonb; out jsonb := '[]'::jsonb;
   today date := (now() at time zone 'Europe/London')::date;
 begin
   if not public.tt_is_admin() then return null; end if;
@@ -64,6 +64,15 @@ begin
                             where x.uid = cv.uid and x.day > $1 - 30 group by x.area order by v desc limit 3) t) top
                   from %1$I.coach_views cv left join auth.users u on u.id = cv.uid group by cv.uid) c), '[]'::jsonb))
       from %1$I.coach_views$q$, s) into v using today;
+    -- the app's share (49_app_usage.sql)
+    if exists (select 1 from information_schema.columns where table_schema = s and table_name = 'coach_views' and column_name = 'app_views') then
+      execute format($q$select jsonb_build_object(
+          'app_views7', coalesce(sum(app_views) filter (where day > $1 - 7), 0),
+          'app_views30', coalesce(sum(app_views) filter (where day > $1 - 30), 0),
+          'app_coaches30', count(distinct uid) filter (where day > $1 - 30 and app_views > 0))
+        from %1$I.coach_views$q$, s) into w using today;
+      v := v || w;
+    end if;
     out := out || jsonb_build_array(v);
   end loop;
   return json_build_object('at', now(), 'today', today, 'sites', out);
