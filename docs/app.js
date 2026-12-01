@@ -1132,6 +1132,15 @@ if(NPUSH){NPUSH.addListener("notificationActionPerformed",e=>{const u=npUrl(e&&e
   // Android doesn't show an alert while the app is open, so show it as a message on the page
   NPUSH.addListener("notificationReceived",e=>{const n=e&&e.notification;if(n&&NPLAT==="android"&&n.title)toast(n.title+(n.body?": "+n.body:""))});
   NPUSH.addListener("tokenReceived",()=>{try{localStorage.removeItem(SK+".alSync")}catch(e){}alSync()})}
+// ---------- asking for a rating (in the app only) ----------
+// Apple's own "Enjoying Touchline Tales?" stars box (Google's on Android), through @capacitor-community/in-app-review.
+// Store rules only allow their own box. Apple decides whether it really shows, and never more than 3 times a year.
+// We only ask once the app has been opened on 4 different days, 25 seconds into a visit (never at launch), at most every 4 months.
+const RVW=NATIVE&&!window.DEMO&&window.Capacitor.Plugins&&window.Capacitor.Plugins.InAppReview||null;
+function rvDays(){try{const t=new Date().toISOString().slice(0,10),d=JSON.parse(localStorage.getItem("ttapp.days")||"[]");if(!d.includes(t)){d.push(t);localStorage.setItem("ttapp.days",JSON.stringify(d.slice(-30)))}return d.length}catch(e){return 0}}
+function rvAsk(){if(!RVW)return;try{if(Date.now()-(+localStorage.getItem("ttapp.rvAt")||0)<120*864e5||rvDays()<4)return;
+  localStorage.setItem("ttapp.rvAt",String(Date.now()));RVW.requestReview().catch(()=>{})}catch(e){}}
+if(RVW){rvDays();setTimeout(rvAsk,25000)}
 // the app reopens the last team you looked at and lists every team you've opened under "Switch team" (touchlinetales.club/app/);
 // a touchlinetales.club link tapped elsewhere on the phone opens in the app
 if(NATIVE){try{const p=location.pathname.replace(/[^/]*$/,""),n=`${TEAM.name||""} ${TEAM.ageGroup||""}`.trim(),L=JSON.parse(localStorage.getItem("ttapp.teams")||"[]").filter(t=>t&&t.path!==p);
@@ -1209,7 +1218,7 @@ function appView(){const link=`${SITE}/?app`,ua=navigator.userAgent,ios=alIos(),
 const TT_APPSTORE="https://apps.apple.com/gb/app/touchline-tales/id6840618057",TT_PLAY="";
 const abOn=()=>!NATIVE&&!window.DEMO&&!TEAM.noAppBanner&&!!sb&&(alIos()?!!TT_APPSTORE:/android/i.test(navigator.userAgent)&&!!TT_PLAY);
 const abMoved=sub=>{try{return !!sub&&localStorage.getItem(SK+".alMoved")===sub.endpoint}catch(e){return false}};
-function abWhat(){const k=myKids(),a=!!(AL.sub&&!NATIVE);return k.length&&a?`this team, your family code and your alerts`:k.length?`this team and your family code`:a?`this team and your alerts`:`this team`}
+function abWhat(){const k=myKids(),a=!!(AL.sub&&!NATIVE);if(canWrite)return a?`this team, your coach sign-in and your alerts`:`this team and your coach sign-in`;return k.length&&a?`this team, your family code and your alerts`:k.length?`this team and your family code`:a?`this team and your alerts`:`this team`}
 function abBanner(){if(!abOn())return "";try{if(localStorage.getItem(SK+".abHide"))return ""}catch(e){return ""}
   if(!AL.checked)alCheck();
   return `<section class="card" style="position:relative;margin-bottom:12px"><button class="mini" data-abhide="1" aria-label="Hide this" style="position:absolute;top:10px;right:10px">✕</button>
@@ -1227,17 +1236,21 @@ function abGo(){const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=
   let viaItem=false;
   try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({"text/plain":url.then(u=>new Blob([u],{type:"text/plain"}))})]).catch(()=>{});viaItem=true}}catch(e){}
   url.then(async u=>{if(!viaItem)try{await navigator.clipboard.writeText(u)}catch(e){}
-    toast("Copied. In the app, tap Paste from the website.");setTimeout(()=>{location.href=alIos()?TT_APPSTORE:TT_PLAY},700)})}
+    toast(canWrite?"Copied. In the app, tap Paste from the website within 30 minutes. It signs you in as a coach, so don't send it to anyone.":"Copied. In the app, tap Paste from the website.");setTimeout(()=>{location.href=alIos()?TT_APPSTORE:TT_PLAY},canWrite?2500:700)})}
 async function abTake(t){try{history.replaceState(null,"",location.pathname)}catch(e){}
   if(!sb||!/^[0-9a-f]{24}$/.test(t))return;
-  try{let {data,error}=await sb.rpc("app_handover_take",{p_token:t});
+  try{let {data,error}=await sb.rpc("app_handover_take",{p_token:t}),coachIn=false;
+    // a coach's sign-in: the app-handover function swaps the token for a one-time sign-in of the app's own (51_app_handover_coach.sql)
+    if(!error&&data&&data.coach){try{const r=await sb.functions.invoke("app-handover",{body:fnBody({token:t})}),h=r&&r.data&&r.data.token_hash;
+        if(h){const v=await sb.auth.verifyOtp({token_hash:h,type:"magiclink"});if(!v.error&&v.data&&v.data.user){me=v.data.user;await checkCoach();coachIn=canWrite}}}catch(e){}
+      ({data,error}=await sb.rpc("app_handover_take",{p_token:t}));if(!error&&data&&data.coach)data=null}
     if(!error&&data&&data.signin&&!me&&!canWrite){const r=await sb.auth.signInAnonymously();if(r.data&&r.data.user){me=r.data.user;({data,error}=await sb.rpc("app_handover_take",{p_token:t}))}}
     if(error||!data||data.signin){toast("Welcome to the app! That link from the website has already been used. Sign in with your family code in 👪 Parents if you need to.");return}
     const kids=(data.kids||[]).filter(Boolean);
     if(kids.length){await loadParent();await loadKit();kitDraft=null;await loadNotices();await loadTav();logActive();await loadMyDays();await loadGallery();authBox()}
     let on=false;if(data.alerts&&CFG.vapidPublicKey){if(data.prefs&&typeof data.prefs==="object")for(const k of Object.keys(AL.prefs))if(typeof data.prefs[k]==="boolean")AL.prefs[k]=data.prefs[k];await alOn();on=!!AL.sub}
     render();
-    toast(`Welcome to the app!${kids.length?` You're signed in for ${kids.join(" and ")}.`:""}${data.alerts?(on?" Your alerts now come here instead of the website.":" Turn alerts on in 🔔 Match alerts."):""}`)}
+    toast(`Welcome to the app!${coachIn?" You're signed in as a coach.":""}${kids.length?` You're signed in for ${kids.join(" and ")}.`:""}${data.alerts?(on?" Your alerts now come here instead of the website.":" Turn alerts on in 🔔 Match alerts."):""}`)}
   catch(e){}}
 
 // ---------- privacy notice for parents (footer link, or ?privacy) ----------
