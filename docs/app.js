@@ -900,7 +900,7 @@ const TT_SHARE_APP="https://apps.apple.com/gb/app/id6840618057";
 async function ttShare(from){if(!canWrite||window.DEMO)return;
   const slug=String(TEAM.slug||`${TEAM.name||""} ${TEAM.ageShort||""}`).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"team";
   const url=`https://touchlinetales.club/?ref=coach-${slug}${from?"-"+from:""}`,who=`${TEAM.name||""} ${TEAM.ageShort||""}`.trim();
-  const text=`We use Touchline Tales for ${who||"our team"}. Fixtures, availability, live scores and match alerts for parents, all in one place, and it's set up in minutes. Worth a look for your team: ${url}\n\nOn iPhone there's an app too: ${TT_SHARE_APP}`;
+  const text=`We use Touchline Tales for ${who||"our team"}. Fixtures, availability, live match updates and alerts for parents, all in one place, and it's set up in minutes. Worth a look for your team: ${url}\n\nOn iPhone there's an app too: ${TT_SHARE_APP}`;
   try{if(sb)sb.rpc("log_coach_view",{p_area:"share-"+(from||"home"),p_app:NATIVE}).then(()=>{},()=>{})}catch(e){}
   if(navigator.share){try{await navigator.share({title:"Touchline Tales",text});return}catch(e){if(e&&e.name==="AbortError")return}}
   copyOut(text,"Copied. Paste it into a message to the other coach.")}
