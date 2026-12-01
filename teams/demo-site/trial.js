@@ -13,6 +13,8 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const J=k=>{try{return JSON.parse(ls.get(k)||"null")}catch(e){return null}};
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const count=(n,t,p)=>{try{window.ttCount&&window.ttCount(n,t,Object.assign({page:location.pathname},p||{}))}catch(e){}};
+// In the iPhone/Android app (App Store rule 3.1.1) nothing mentions a price or links to paying: the plan is sorted by email afterwards.
+const NATIVE=!!(window.Capacitor&&typeof Capacitor.isNativePlatform==="function"&&Capacitor.isNativePlatform());
 const q=new URLSearchParams(location.search),REF=(q.get("ref")||"").slice(0,40);
 let info=J(INFO);
 if(info&&!(info.team&&info.email&&info.at))info=null;
@@ -69,7 +71,7 @@ async function begin(team,email,sport,where){
 
 function startCard(){
   const el=document.createElement("div");el.className="tttrial-gate";el.innerHTML=`<form class="ttlead tttrial" novalidate aria-label="Start your trial">
-    <h3>Try it with your team</h3><p>Type your team's name and your email, and your team's own site opens straight away. Add your players and fixtures and try a live match. No card, nothing to download.</p>
+    <h3>Try it with your team</h3><p>Type your team's name and your email, and your team's own site opens straight away. Add your players and fixtures and try a live match. ${NATIVE?"It's free to try.":"No card, nothing to download."}</p>
     <input name="team" placeholder="Team name, e.g. Sample Town U10s Blues" autocomplete="organization" required maxlength="60">
     <input name="email" type="email" placeholder="Your email" autocomplete="email" required>
     <select name="sport" aria-label="Sport"><option value="football">Football</option><option value="rugby-union">Rugby union</option><option value="rugby-league">Rugby league</option></select>
@@ -92,15 +94,15 @@ function keep(DB){
   const row=((DB.team_settings||[])[0])||{},st=Object.assign({},row.settings||{});
   const el=document.createElement("form");el.className="ttlead tttrial-keep";el.noValidate=true;el.setAttribute("aria-label","Make it my real site");
   el.innerHTML=`<button type="button" class="x" aria-label="Close">×</button><h3>Make it your real site</h3>
-    <p>We'll set ${esc(st.name||info.team)} up on its own web address, ready to share with your parents. Your first month is free, then it's £5 a month per team. Free setup, no contract, cancel anytime. If you're a club, the next five clubs to join are free for life: just say so below.</p>
+    <p>We'll set ${esc(st.name||info.team)} up on its own web address, ready to share with your parents.${NATIVE?" We'll email you within a day with everything you need.":" Your first month is free, then it's £5 a month per team. Free setup, no contract, cancel anytime. If you're a club, the next five clubs to join are free for life: just say so below."}</p>
     <p class="small">So far you've added ${players.length} player${players.length===1?"":"s"} and ${games.length} fixture${games.length===1?"":"s"}. We'll copy your team details and fixtures across. Players' names stay on your phone: you add them on your real site (paste the list, it takes a minute).</p>
     <input name="phone" type="tel" placeholder="Mobile, if you'd like a call (optional)" autocomplete="tel">
-    <label class="tk"><input type="checkbox" name="club"><span>We're a club with more than one team, and we'd like one of the free-for-life places</span></label>
+    <label class="tk"><input type="checkbox" name="club"><span>${NATIVE?"We're a club with more than one team":"We're a club with more than one team, and we'd like one of the free-for-life places"}</span></label>
     <button class="send">Yes, make it my real site</button><p class="msg" role="status" aria-live="polite"></p>`;
   document.body.appendChild(el);el.querySelector(".x").onclick=()=>el.remove();
   el.addEventListener("submit",async e=>{e.preventDefault();const b=el.querySelector(".send"),msg=el.querySelector(".msg");b.disabled=true;msg.textContent="Sending…";
     const line=m=>[m.date,m.ko||"",(m.ha==="A"?"away at ":m.ha==="H"?"home v ":"v ")+(m.opp||""),m.venue?"("+m.venue+")":"",m.comp||""].filter(Boolean).join(" ");
-    const payload={"Team":info.team,"Email":info.email,"Mobile":el.phone.value.trim().slice(0,30),"Wants a free-for-life club place":el.club.checked?"Yes":"","Team name on site":st.name||"","Age group":st.ageGroup||"","Sport":st.sport||"football",
+    const payload={"Team":info.team,"Email":info.email,"Mobile":el.phone.value.trim().slice(0,30),"Wants a free-for-life club place":el.club.checked?"Yes":"","Started in":NATIVE?"The app":"","Team name on site":st.name||"","Age group":st.ageGroup||"","Sport":st.sport||"football",
       "Format":st.format||"","League":st.league||"","Colours":st.colours?[st.colours.club,st.colours.gold].join(" / "):"","Players added":String(players.length),
       "Fixtures added":String(games.length),"Fixtures":games.slice(0,40).map(line).join("\n"),"Team setup finished":row.ready?"Yes":"Not yet","Trial started":info.at,"Link used":info.ref||REF,
       _subject:`Touchline Tales trial: make it real: ${info.team}`,_replyto:info.email,_template:"table",_captcha:"false"};
@@ -111,6 +113,7 @@ function keep(DB){
     const pay=window.ttPay,club=[info.team,st.fullName,st.name].join(" ");
     el.innerHTML=`<button type="button" class="x" aria-label="Close">×</button>`;el.querySelector(".x").onclick=()=>el.remove();
     const h=document.createElement("h3"),p=document.createElement("p");el.append(h,p);
+    if(NATIVE){h.textContent="Thanks! We're on it";p.textContent=`We'll email ${info.email} within a day to get your real site live. Carry on adding to this one in the meantime.`;return}
     if(pay&&pay.isFree(club)){h.textContent="Thanks! It's free for your club";p.textContent=`Newton Aycliffe and Washington Athletic teams don't pay. We'll email ${info.email} within a day to get your real site live.`;return}
     if(el.club&&el.club.checked||payload["Wants a free-for-life club place"]){h.textContent="Thanks! We'll be in touch about your club";p.textContent=`The next five clubs to join are free for life, for every team. We'll email ${info.email} within a day to check your place and get your real site live.`;return}
     if(pay&&pay.on){h.textContent="Last step: start your team plan";p.textContent="Your first month is free, then £5 a month per team, by card or Direct Debit. Nothing is taken until the free month ends, and you can cancel any time. We'll have your real site ready within a few days.";
