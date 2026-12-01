@@ -164,7 +164,7 @@ function render(){
   if(PRACTICE&&view!=="live"&&view!=="tl"){matches=matches.filter(m=>!m.practice);PRACTICE=null;if(LV&&LV.id==="practice")LV=null}
   if(setupPending()&&!canWrite&&view!=="login"){main.innerHTML=settingUpView();document.body.classList.toggle("ro",true);return}
   renderTicker();
-  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+bdHomeCard()+myBadgeStrip()+ntHomeCard()+evHomeCard()+homeView();
+  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+abBanner()+bdHomeCard()+myBadgeStrip()+ntHomeCard()+evHomeCard()+homeView();
   else if(view==="setup")main.innerHTML=setupView();
   else if(view==="sponsors")main.innerHTML=sponsorsView();
   else if(view==="fund")main.innerHTML=fundView();
@@ -424,13 +424,13 @@ function logView(){try{
   if(canWrite)localStorage.setItem(SK+".coachDevice","1");
   if(localStorage.getItem(SK+".coachDevice"))return;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/London"}),isNew=localStorage.getItem(SK+".seen")!==today;
-  localStorage.setItem(SK+".seen",today);sb.rpc("log_view",{p_new:isNew}).then(()=>{},()=>{});
+  localStorage.setItem(SK+".seen",today);sb.rpc("log_view",{p_new:isNew,p_app:NATIVE}).then(()=>{},()=>{});
 }catch(e){}}
 // coaches' own use of the site: one count each time a signed-in coach moves to another screen (supabase/48_coach_views.sql).
 // Only the owner page reads the totals. Visitor counts above leave coaches' phones out.
 let cvLast=null;
 function logCoachView(){if(!sb||!canWrite||window.DEMO)return;const v=view;if(!v||v===cvLast||v==="login"||v==="privacy")return;cvLast=v;
-  try{sb.rpc("log_coach_view",{p_area:String(v).toLowerCase().slice(0,24)}).then(()=>{},()=>{})}catch(e){}}
+  try{sb.rpc("log_coach_view",{p_area:String(v).toLowerCase().slice(0,24),p_app:NATIVE}).then(()=>{},()=>{})}catch(e){}}
 function viewsCard(){
   if(!VIEWS)return "";if(!VIEWS.length)return `<section class="card edit-only"><h3>Website visits</h3><p class="hint">Counting starts now. Check back tomorrow.</p>${activeBlock()}</section>`;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/London"}),ago=n=>new Date(Date.now()-n*864e5).toLocaleDateString("en-CA",{timeZone:"Europe/London"});
@@ -1095,7 +1095,7 @@ function alStandalone(){return NATIVE||matchMedia("(display-mode: standalone)").
 function alSupported(){if(NATIVE)return !!NPUSH;return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&!!CFG.vapidPublicKey}
 async function alCheck(){if(!alSupported()){AL.checked=true;return}try{if(NATIVE)AL.sub=await npGet(false);else{const r=await navigator.serviceWorker.ready;AL.sub=await r.pushManager.getSubscription()}}catch(e){}AL.checked=true;if(view==="alerts")render()}
 // after signing in or out (coach or family code): save the phone's alerts again under the new sign-in
-async function alSync(){if(!sb||!alSupported())return;try{const sub=NATIVE?await npGet(false):await (await navigator.serviceWorker.ready).pushManager.getSubscription();if(!sub)return;AL.sub=sub;
+async function alSync(){if(!sb||!alSupported())return;try{const sub=NATIVE?await npGet(false):await (await navigator.serviceWorker.ready).pushManager.getSubscription();if(!sub)return;AL.sub=sub;if(!NATIVE&&abMoved(sub))return;
   const k=`${me?me.id:""}|${canWrite}|${myKids().join(",")}`;if(localStorage.getItem(SK+".alSync")===k)return;await alSave(sub);localStorage.setItem(SK+".alSync",k)}catch(e){}}
 // ---------- match alerts in the Touchline Tales app ----------
 // The app opens touchlinetales.club/app/ (pick your team), then the team's own site, so every site works in it unchanged.
@@ -1150,9 +1150,10 @@ function alertsView(){if(!AL.checked)alCheck();
   const head=`<h2>🔔 Match alerts</h2><p>Get a message on this phone when the squad is picked, before kick-off, and on match day. You choose how much.</p>`;
   let bodyHtml;
   if(!CFG.vapidPublicKey)bodyHtml=`<div class="note">${window.DEMO?"Match alerts are switched off in this demo. On a real team site, parents get them on their phones.":"Match alerts aren't switched on for this team yet. Everything else on the site works as normal."}</div>`;
-  else if(alIos()&&!alStandalone())bodyHtml=`<div class="note">On an iPhone or iPad, alerts only work from the club app on your home screen:<br>1. Tap the Share button <b>⬆︎</b> in Safari (on newer iPhones tap <b>⋯</b> first, then <b>Share</b>).<br>2. Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.<br>3. Open <b>${esc(APP)}</b> from your home screen and come back to this page.</div>`;
+  else if(alIos()&&!alStandalone())bodyHtml=`${abOffer()}<div class="note">${abOn()?"Or, without the app: ":""}On an iPhone or iPad, alerts only work from the club app on your home screen:<br>1. Tap the Share button <b>⬆︎</b> in Safari (on newer iPhones tap <b>⋯</b> first, then <b>Share</b>).<br>2. Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.<br>3. Open <b>${esc(APP)}</b> from your home screen and come back to this page.</div>`;
   else if(!alSupported())bodyHtml=`<div class="note">This browser can't show alerts. On Android use Chrome; on iPhone add the site to your home screen first.</div>`;
   else if(NATIVE?AL.denied:Notification.permission==="denied")bodyHtml=`<div class="note">Alerts are blocked for this site on this phone. Allow notifications for it in your phone's settings, then come back here.</div>`;
+  else if(!NATIVE&&AL.sub&&abMoved(AL.sub))bodyHtml=`<div class="note">📲 This phone's alerts now come through the Touchline Tales app, so the website doesn't send them as well.</div><p class="hint">Not using the app after all? <button class="mini" id="abBack">Get alerts from the website again</button></p>`;
   else{const on=!!AL.sub;
     const box=(id,k,label,hint)=>`<label class="row" style="cursor:pointer"><span style="white-space:nowrap"><input type="checkbox" id="${id}"${AL.prefs[k]?" checked":""}${k!=="reminders"&&k!=="live"&&k!=="avail"&&AL.prefs.live?" disabled":""} style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">${label}</span><span class="hint">${hint}</span></label>`;
     bodyHtml=`<p class="hint" style="margin:0">Choose what this phone gets:</p><div class="av">${box("al-rem","reminders","Reminders",`squad picked, match previews, 10 and 2 minutes before kick-off, games postponed${TAV_ON?`, and (once you've signed in with your family code) a nudge to say if your ${PRN.kid} can make games and training`:""}`)}
@@ -1180,12 +1181,52 @@ function appView(){const link=`${SITE}/?app`,ua=navigator.userAgent,ios=alIos(),
   if(alStandalone())how=`<div class="note">✅ You're using the app. Turn on match alerts so you don't miss kick-off, ${SP.goals} and full time.</div><div class="btns"><button class="btn gold" data-view="alerts">🔔 Match alerts</button></div>`;
   else if(INSTALL)how=`<div class="btns"><button class="btn gold bigbtn" id="appInstall">Install ${esc(APP)}</button></div><p class="hint">Free, no app store needed, and it takes a couple of seconds.</p>`;
   else if(notSafari)how=`<div class="note">On an iPhone this needs Safari. Copy the link, open Safari, paste it in the address bar, then follow the steps that appear.</div><div class="btns"><button class="btn gold" data-appcopy="${esc(link)}">Copy the link</button></div>`;
-  else if(ios)how=`<ol class="steps"><li>Tap the Share button <b>⬆︎</b> at the bottom of Safari (on newer iPhones tap <b>⋯</b> first, then <b>Share</b>).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. ${esc(APP)} is now on your home screen with the club crest.</li></ol>`;
+  else if(ios)how=`${abOffer()}${abOn()?`<p class="hint" style="margin:0">Or add the website to your home screen instead:</p>`:""}<ol class="steps"><li>Tap the Share button <b>⬆︎</b> at the bottom of Safari (on newer iPhones tap <b>⋯</b> first, then <b>Share</b>).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. ${esc(APP)} is now on your home screen with the club crest.</li></ol>`;
   else if(android)how=`<ol class="steps"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>`;
   else how=`<p>You're on a computer. Send yourself this link and open it on your phone:</p><div class="btns"><button class="btn gold" data-appcopy="${esc(link)}">Copy the link</button></div>`;
   const next=alStandalone()?"":`<p class="hint">Then open ${esc(APP)} from your home screen and tap <b>🔔 Match alerts</b> to choose which alerts you get.${ios?" On an iPhone, alerts only work from the home-screen app.":""}</p>`;
   const share=phone||alStandalone()?`<p class="hint">Helping another parent? Send them <button class="mini" data-appcopy="${esc(link)}">this link</button> and it opens these steps.</p>`:"";
   return `<section class="card stack">${head}${how}${next}${share}</section>`}
+
+// ---------- moving from the website to the Touchline Tales app (supabase/50_app_handover.sql) ----------
+// iPhone visitors on the website see a "Get the app" banner. Tapping it makes a one-time handover in the database
+// (this phone's family code sign-in and alerts), copies a link with its token and opens the App Store. In the app,
+// "Paste from the website" on the pick-your-team page opens that link, and abTake() below carries everything over:
+// signed in for the same children, alerts on with the same choices, and the website's alerts for this phone switched off.
+// Android joins once the app is on Google Play (set TT_PLAY below).
+const TT_APPSTORE="https://apps.apple.com/gb/app/touchline-tales/id6840618057",TT_PLAY="";
+const abOn=()=>!NATIVE&&!window.DEMO&&!TEAM.noAppBanner&&!!sb&&(alIos()?!!TT_APPSTORE:/android/i.test(navigator.userAgent)&&!!TT_PLAY);
+const abMoved=sub=>{try{return !!sub&&localStorage.getItem(SK+".alMoved")===sub.endpoint}catch(e){return false}};
+function abWhat(){const k=myKids(),a=!!(AL.sub&&!NATIVE);return k.length&&a?`this team, your family code and your alerts`:k.length?`this team and your family code`:a?`this team and your alerts`:`this team`}
+function abBanner(){if(!abOn())return "";try{if(localStorage.getItem(SK+".abHide"))return ""}catch(e){return ""}
+  if(!AL.checked)alCheck();
+  return `<section class="card" style="position:relative;margin-bottom:12px"><button class="mini" data-abhide="1" aria-label="Hide this" style="position:absolute;top:10px;right:10px">✕</button>
+    <h3 style="margin:0 34px 4px 0">📲 Get the free app</h3><p class="hint" style="margin:0 0 10px">${esc(`${TEAM.name||""} ${TEAM.ageGroup||""}`.trim()||APP)} is in the Touchline Tales app. One tap brings ${abWhat()} with you, so there's nothing to type again.</p>
+    <div class="btns"><button class="btn gold" data-abgo="1">Get the app</button></div></section>`}
+function abOffer(){if(!abOn())return "";if(!AL.checked)alCheck();
+  return `<div class="note"><b>Easiest: the free Touchline Tales app.</b> Tap below, install it, open it and tap <b>Paste from the website</b>. It brings ${abWhat()} with you, and alerts just work.</div><div class="btns"><button class="btn gold" data-abgo="1">Get the app</button></div>`}
+// Safari only lets a page copy straight after a tap, so the link is copied as a promise (ClipboardItem) while the handover is made
+function abGo(){const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+  const url=(async()=>{let ep=null;
+      try{if(!NATIVE&&"serviceWorker" in navigator){const r=await wait(navigator.serviceWorker.ready,1500);const s=r&&await r.pushManager.getSubscription();if(s&&!abMoved(s))ep=s.endpoint}}catch(e){}
+      let t=null;try{const {data}=await wait(sb.rpc("app_handover_make",{p_endpoint:ep,p_prefs:ep?AL.prefs:null}),5000)||{};if(typeof data==="string"&&/^[0-9a-f]{24}$/.test(data))t=data}catch(e){}
+      try{if(ep&&t)localStorage.setItem(SK+".alMoved",ep)}catch(e){}
+      return npUrl(siteUrl())+(t?"?handover="+t:"")})();
+  let viaItem=false;
+  try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({"text/plain":url.then(u=>new Blob([u],{type:"text/plain"}))})]).catch(()=>{});viaItem=true}}catch(e){}
+  url.then(async u=>{if(!viaItem)try{await navigator.clipboard.writeText(u)}catch(e){}
+    toast("Copied. In the app, tap Paste from the website.");setTimeout(()=>{location.href=alIos()?TT_APPSTORE:TT_PLAY},700)})}
+async function abTake(t){try{history.replaceState(null,"",location.pathname)}catch(e){}
+  if(!sb||!/^[0-9a-f]{24}$/.test(t))return;
+  try{let {data,error}=await sb.rpc("app_handover_take",{p_token:t});
+    if(!error&&data&&data.signin&&!me&&!canWrite){const r=await sb.auth.signInAnonymously();if(r.data&&r.data.user){me=r.data.user;({data,error}=await sb.rpc("app_handover_take",{p_token:t}))}}
+    if(error||!data||data.signin){toast("Welcome to the app! That link from the website has already been used. Sign in with your family code in 👪 Parents if you need to.");return}
+    const kids=(data.kids||[]).filter(Boolean);
+    if(kids.length){await loadParent();await loadKit();kitDraft=null;await loadNotices();await loadTav();logActive();await loadMyDays();await loadGallery();authBox()}
+    let on=false;if(data.alerts&&CFG.vapidPublicKey){if(data.prefs&&typeof data.prefs==="object")for(const k of Object.keys(AL.prefs))if(typeof data.prefs[k]==="boolean")AL.prefs[k]=data.prefs[k];await alOn();on=!!AL.sub}
+    render();
+    toast(`Welcome to the app!${kids.length?` You're signed in for ${kids.join(" and ")}.`:""}${data.alerts?(on?" Your alerts now come here instead of the website.":" Turn alerts on in 🔔 Match alerts."):""}`)}
+  catch(e){}}
 
 // ---------- privacy notice for parents (footer link, or ?privacy) ----------
 // The club is the data controller; Touchline Tales is its processor (touchlinetales.club/dpa/). Keep this in step with what the database stores.
@@ -4691,6 +4732,9 @@ document.addEventListener("click",async e=>{
   if(t.dataset.lb){lbAction(t.dataset.lb);return}
   if(t.dataset.photo){lbOpen(t.dataset.photo);return}
   if(t.dataset.ics){const m=matches.find(x=>x.id===t.dataset.ics);if(m)downloadIcs(m);return}
+  if(t.dataset.abgo){abGo();return}
+  if(t.dataset.abhide){try{localStorage.setItem(SK+".abHide","1")}catch(err){}render();return}
+  if(t.id==="abBack"&&AL.sub){try{localStorage.removeItem(SK+".alMoved");localStorage.removeItem(SK+".alSync")}catch(err){}try{await alSave(AL.sub);toast("Alerts from the website are back on.")}catch(err){toast("Couldn't turn them back on. Try again.")}render();return}
   if(t.dataset.appcopy){try{await navigator.clipboard.writeText(t.dataset.appcopy);toast("Link copied.")}catch(err){prompt("Copy this link",t.dataset.appcopy)}return}
   if(t.id==="appInstall"&&INSTALL){const e=INSTALL;INSTALL=null;e.prompt();try{await e.userChoice}catch(err){}render();return}
   if(t.id==="calCopy"){try{await navigator.clipboard.writeText(t.dataset.url);toast("Calendar link copied.")}catch(err){prompt("Copy this link",t.dataset.url)}return}
@@ -5729,6 +5773,7 @@ document.addEventListener("change",e=>{if(view!=="poster")return;const id=e.targ
     else showLogin("<b>That sign-in link has already been used or has run out.</b> Each email link works once. Type your email for a new one, then use the newest email (or type its code). Next time, open this page from your bookmark or Home Screen, not the old email. ")}
   const qinv=new URLSearchParams(location.search).get("invite");if(qinv&&!canWrite)showInvite(qinv.trim().toLowerCase());else if(qinv&&canWrite){toast("You're already signed in as a coach, so you don't need that invite.");try{history.replaceState(null,"",location.pathname)}catch(e){}}
   logView();
+  {const qho=new URLSearchParams(location.search).get("handover");if(qho&&NATIVE)await abTake(qho)}
   if(new URLSearchParams(location.search).has("alerts")){view="alerts";render()}
   for(const v of ["fixtures","gallery","calendar","training","help","setup","votes","matchday","privacy","parents","sponsors","pom","drills","cphotos","notices","cards","certs","poster"])if(new URLSearchParams(location.search).has(v))setView(v);
   if(new URLSearchParams(location.search).has("fund")){view="fund";render();fundReturn(new URLSearchParams(location.search))}

@@ -58,8 +58,10 @@ declare
   r json;
 begin
   if not public.tt_is_admin() then return null; end if;
-  with pv as (select * from public.tt_web_hits where event is null),
-       m as (select * from pv where day > t - 30)
+  -- the app's start page (/app/, logged from inside the app only) is counted under 'app', not as website visits
+  with pv as (select * from public.tt_web_hits where event is null and path not like '/app/%'),
+       m as (select * from pv where day > t - 30),
+       a as (select * from public.tt_web_hits where day > t - 30 and (path like '/app/%' or event like 'app-%'))
   select json_build_object(
     'since', (select min(day) from public.tt_web_hits),
     'views_today', (select count(*) from pv where day = t),
@@ -81,7 +83,26 @@ begin
     'pages', (select coalesce(json_agg(x order by x.views desc), '[]') from (
         select path, count(*) as views, count(distinct (day, visitor)) as visitors from m group by path order by 2 desc limit 12) x),
     'events', (select coalesce(json_agg(x order by x.count desc), '[]') from (
-        select event as name, count(*) as count from public.tt_web_hits where event is not null and day > t - 30 group by event) x)
+        select event as name, count(*) as count from public.tt_web_hits where event is not null and event not like 'app-%' and day > t - 30 group by event) x),
+    -- the iPhone/Android app: opens of its start page, first opens on a new phone (roughly new installs), teams joined
+    'app', json_build_object(
+      'since', (select min(day) from public.tt_web_hits where path like '/app/%' or event like 'app-%'),
+      'opens_today', (select count(*) from a where event is null and day = t),
+      'opens7', (select count(*) from a where event is null and day > t - 7),
+      'opens30', (select count(*) from a where event is null),
+      'phones7', (select count(distinct (day, visitor)) from a where event is null and day > t - 7),
+      'phones30', (select count(distinct (day, visitor)) from a where event is null),
+      'first_opens7', (select count(*) from a where event = 'app-first-open' and day > t - 7),
+      'first_opens30', (select count(*) from a where event = 'app-first-open'),
+      'first_opens', (select count(*) from public.tt_web_hits where event = 'app-first-open'),
+      'joins7', (select count(*) from a where event in ('app-join-code', 'app-join-link') and day > t - 7),
+      'joins30', (select count(*) from a where event in ('app-join-code', 'app-join-link')),
+      'join_fails30', (select count(*) from a where event = 'app-join-fail'),
+      'days', (select coalesce(json_agg(x order by x.day), '[]') from (
+          select g::date as day, count(a.id) filter (where a.event is null) as opens,
+                 count(a.id) filter (where a.event = 'app-first-open') as first_opens,
+                 count(a.id) filter (where a.event in ('app-join-code', 'app-join-link')) as joins
+          from generate_series(t - 13, t, interval '1 day') g left join a on a.day = g::date group by g) x))
   ) into r;
   return r;
 end $$;
