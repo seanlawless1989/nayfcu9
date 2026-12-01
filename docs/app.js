@@ -1120,6 +1120,15 @@ if(NPUSH){NPUSH.addListener("notificationActionPerformed",e=>{const u=npUrl(e&&e
   // Android doesn't show an alert while the app is open, so show it as a message on the page
   NPUSH.addListener("notificationReceived",e=>{const n=e&&e.notification;if(n&&NPLAT==="android"&&n.title)toast(n.title+(n.body?": "+n.body:""))});
   NPUSH.addListener("tokenReceived",()=>{try{localStorage.removeItem(SK+".alSync")}catch(e){}alSync()})}
+// ---------- asking for a rating (in the app only) ----------
+// Apple's own "Enjoying Touchline Tales?" stars box (Google's on Android), through @capacitor-community/in-app-review.
+// Store rules only allow their own box. Apple decides whether it really shows, and never more than 3 times a year.
+// We only ask once the app has been opened on 4 different days, 25 seconds into a visit (never at launch), at most every 4 months.
+const RVW=NATIVE&&!window.DEMO&&window.Capacitor.Plugins&&window.Capacitor.Plugins.InAppReview||null;
+function rvDays(){try{const t=new Date().toISOString().slice(0,10),d=JSON.parse(localStorage.getItem("ttapp.days")||"[]");if(!d.includes(t)){d.push(t);localStorage.setItem("ttapp.days",JSON.stringify(d.slice(-30)))}return d.length}catch(e){return 0}}
+function rvAsk(){if(!RVW)return;try{if(Date.now()-(+localStorage.getItem("ttapp.rvAt")||0)<120*864e5||rvDays()<4)return;
+  localStorage.setItem("ttapp.rvAt",String(Date.now()));RVW.requestReview().catch(()=>{})}catch(e){}}
+if(RVW){rvDays();setTimeout(rvAsk,25000)}
 // the app reopens the last team you looked at and lists every team you've opened under "Switch team" (touchlinetales.club/app/);
 // a touchlinetales.club link tapped elsewhere on the phone opens in the app
 if(NATIVE){try{const p=location.pathname.replace(/[^/]*$/,""),n=`${TEAM.name||""} ${TEAM.ageGroup||""}`.trim(),L=JSON.parse(localStorage.getItem("ttapp.teams")||"[]").filter(t=>t&&t.path!==p);
