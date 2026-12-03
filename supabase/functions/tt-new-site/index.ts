@@ -155,7 +155,7 @@ async function commitSite(slug: string, schema: string, team: string, s: ReturnT
 
 // "Cullercoats City U14" -> "cullercoats-city-u14s"
 function slugFor(team: string) {
-  return team.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ")
+  return team.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ")
     .replace(/\b(?:u|under)[\s-]*(\d{1,2})s?\b/g, "u$1s").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50).replace(/-+$/, "");
 }
 const RUDE = /\b(fuck|shit|cunt|wank|twat|bollock|nigg|paki|fag|rape|porn|sex|nazi|hitler)/i;
