@@ -1,6 +1,6 @@
 // Newton Aycliffe Under 9s Eagles (boys), set up 2 Dec 2026 (Newton Aycliffe teams are free). Lives in the NAYFC U9s Supabase project, schema na_u9_eagles (tools/team_schema_sql.py).
 self.TEAM = {
-  name: "Newton Aycliffe",                       // used in scores, commentary and posts
+  name: "Newton Aycliffe Eagles",                    // used in scores, commentary and posts
   shortName: "Eagles",                               // the GOAL! flash
   fullName: "Newton Aycliffe Youth Football Club",
   abbr: "NAYFC",
