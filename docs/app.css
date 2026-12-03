@@ -433,6 +433,7 @@ h2.sect{font-size:26px;text-transform:uppercase;letter-spacing:.02em;margin-top:
 .hero .h2hrow{position:relative;text-align:center;margin-top:10px;font-size:13px;opacity:.9}
 .hero .hpv{position:relative;margin:12px auto 0;max-width:560px;text-align:center;font-size:14px;line-height:1.45;opacity:.95}.hero .hpv b{color:var(--gold)}
 .ctag{white-space:nowrap}
+.meta .ctag,.hero .ctag{white-space:normal;max-width:100%;line-height:1.35;overflow-wrap:anywhere}
 @media (max-width:700px){nav.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{flex:none}
   .mast .in{padding-block:14px 18px}.crest{width:70px}}
 .badge{width:34px;height:34px;border-radius:50%;object-fit:contain;background:#fff;flex:none;vertical-align:middle;box-shadow:0 0 0 1px var(--line)}
