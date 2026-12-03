@@ -13,7 +13,9 @@ self.TEAM = {
   club: { id: "newton-aycliffe", name: "Newton Aycliffe", url: "https://touchlinetales.club/newton-aycliffe/" },
   supportName: "Touchline Tales",
 
-  league: "Russell Foster League",
+  league: "Teesside Junior Football Alliance League",
+  fullTimeName: "Newton Aycliffe",              // how the team is named on Full-Time (Newton Aycliffe Juniors U9)
+  fullTimeUrl: "https://fulltime.thefa.com/displayTeam.html?id=306600018",
   assistsFrom: "2026-27",
   format: "7v7",
   halfLength: 20,
