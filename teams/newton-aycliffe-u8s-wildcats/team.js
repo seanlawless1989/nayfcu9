@@ -14,6 +14,9 @@ self.TEAM = {
   supportName: "Touchline Tales",
 
   league: "Russell Foster League",
+  fullTimeName: "Newton Aycliffe",              // how the team is named on Full-Time (Newton Aycliffe Youth Football Club U8 W)
+  fullTimeUrl: "https://fulltime.thefa.com/fixtures.html?selectedSeason=592151960&selectedFixtureGroupAgeGroup=0&selectedDivision=182112510&selectedCompetition=0&selectedTeam=712189283",   // U8 Girls Premier Division, our team only (Open our Full-Time fixtures button)
+  // fullTimeSnippet: "",                       // add the U8 W Full-Time code snippet number (lrcode) here when the club's Full-Time admin makes one: turns on the automatic checks
   assistsFrom: "2026-27",
   format: "5v5",
   halfLength: 20,
