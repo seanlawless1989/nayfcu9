@@ -21,7 +21,8 @@ const SPORTS={
     // a penalty try in league is 4 points and the conversion is taken in front of the posts
     pts:{try:4,con:2,pen:2,drop:1,pt:4},ptConv:true,sinBin:10,formats:["13s","11s","9s","7s","6s"],
     kinds:n=>n&&n<=9?[]:n&&n<=11?["con"]:["con","pen","drop"]}};
-const SP=SPORTS[TEAM.sport]||SPORTS.football,RUGBY=!!SP.rugby;window.SPORT=SP;
+const NOSC=TEAM.noScorers===true;// TEAM.noScorers: the score is kept but who scored (and who assisted) is never recorded or shown
+const SP=Object.assign({},SPORTS[TEAM.sport]||SPORTS.football,NOSC?{assists:false}:{}),RUGBY=!!SP.rugby;window.SPORT=SP;
 const AGE_N=+((String(TEAM.ageGroup||"").match(/\d+/)||[])[0]||0);
 // the kicks a team's age group plays with (TEAM.kicks overrides): "con", "pen", "drop"
 const KINDS=RUGBY?(Array.isArray(TEAM.kicks)?TEAM.kicks:SP.kinds(AGE_N)):[];
@@ -42,7 +43,12 @@ function maskScore(m){if(!m)return m;const o=Object.assign({},m,{us:null,them:nu
   if(m.kicks)o.kicks={};
   if(m.live)o.live=Object.assign({},m.live,{events:(m.live.events||[]).filter(e=>e.k!=="goal"&&e.k!=="them").map(e=>{const x=Object.assign({},e);delete x.s;return x})});
   return o}
-let RAW=[];const pubMatches=()=>noScores()?RAW.map(maskScore):RAW.slice();
+// TEAM.noScorers: anything a scorer could be read from (goals per player, assists, names on goal events) is dropped as the games load,
+// for coaches too, so nothing older can show and saving a game writes it back without scorers
+const noGoals=()=>NOSC||noScores();
+function maskScorers(m){if(!m||!NOSC)return m;const o=Object.assign({},m,{assists:{}});if(m.played)o.played=Object.fromEntries(Object.keys(m.played).map(n=>[n,0]));if(m.kicks)o.kicks={};
+  if(m.live&&m.live.events)o.live=Object.assign({},m.live,{events:m.live.events.map(e=>{if(e.k!=="goal")return e;const x=Object.assign({},e,{na:1});delete x.n;delete x.a;return x})});return o}
+let RAW=[];const pubMatches=()=>(noScores()?RAW.map(maskScore):RAW.slice()).map(maskScorers);
 const POTM=((TEAM.potm&&TEAM.potm.sponsor)?TEAM.potm.sponsor+" ":"")+"player of the match",POTM_IC=(TEAM.potm&&TEAM.potm.icon)||"🏆";
 const SITE=(TEAM.siteUrl||location.origin).replace(/\/$/,""),APP=TEAM.appName||document.title,CREST=TEAM.crest||"crest.png";
 const fileTag=APP.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -250,7 +256,7 @@ function heroHtml(){const live=liveNow().find(m=>m.live.status!=="ft");const nm=
 
 const HOME_ITEMS=[["matchday","📣","Matchday","The next game: when, where, kit and the squad"],["notices","📌","Noticeboard","News and notes from the coaches"],["fixtures","📅","Fixtures","Next games, kick-off times and venues"],["results",SP.ball,"Results","Every score, scorer and player of the match"],["reports","📝","Match reports","Write-ups from the coaches"],["players",/girl/i.test(PL)?"👧":/boy|lad/i.test(PL)?"👦":"🧒","Players",`${RUGBY?"Tries, points":"Goals"}, games and awards for each ${PL.replace(/s$/,"")}`],["medals","🏅","Medals",`Badges the ${PL} win across the season`],["cards","🃏","Player cards","A football card for every player"],["certs","📜","Certificates","Print one when a player reaches a level"],["alerts","🔔","Match alerts",`Kick-off, ${SP.goals} and full time on your phone`],["parents","👪","Parents","Sign in with your family code"],["app","📲","Get the app","On your home screen, like any other app"],["calendar","🗓️","Add to calendar","Every game in your phone's calendar"],["training","🏃","Training","When, where and what to bring"],["gallery","📸","Photos","Match-day photos and videos"],["honours","🏆","Honours","Trophies and tournaments we've won"],["review","📊","Season review","Records and milestones"],["opps","🆚","Opponents","Our record against every team"],["squad","👕","Squad","Players, coaches and shirt numbers"]];
 const HOME_COACH=[["new","➕","Add a match","Fixture or result"],["gfx","🎨","Graphics","Posts for Facebook and WhatsApp"],["book","📒","Sticker book","Print the season book"],["poster","🖼️","Season posters","Team and player posters to print"],["tnew","🏅","Tournament","Add a tournament day"],["evnew","🎉","Add an event","Party, presentation night, fundraiser"],["sponsors","🤝","Sponsors","Logos and links on the home page"],["fund","💷","Fundraiser","Sell squares on a virtual pitch"],["pom","🏅","Player of the month","Pick the star, make the poster"],["ratings","⭐","Player ratings","Scores out of 10, coaches only"],["splan","🗒️","Session plans","Plan training from the drills library"],["coaches","👥","Coaches","Who can do what"],["insights","📊","Data hub","Stats and charts, coaches only"],["birthdays","🎂","Birthdays","Reminders, coaches only"],["kit","📏","Kit sizes","Shirts, shorts and socks for ordering kit"],["cphotos","🔒","Coach photos","Private photos and videos, coaches only"],["share","📣","Tell another coach","Know a team that would like this? Send them a link"],["help","🛟","Help and changes","Ask for a fix or a change"]];
-function homeMenu(){const tile=([v,ic,t,d],c)=>{if(v==="training"&&TR)d=`Every ${TR.day} ${clock(TR.start)}, ${TR.venue.split(",")[0]}`;if(v==="parents"&&myKids().length)d="Signed in for "+myKids().join(" and ");if(noScores())d=({results:"Every game and "+POTM,players:`Games and awards for each ${PL.replace(/s$/,"")}`,alerts:"Kick-off, half time and full time on your phone",opps:"Every team we play",review:"Appearances and milestones"})[v]||d;return `<button class="hm-tile${c}" data-view="${v}"><span class="ic">${ic}</span><b>${t}</b><span>${esc(d)}</span></button>`};
+function homeMenu(){const tile=([v,ic,t,d],c)=>{if(v==="training"&&TR)d=`Every ${TR.day} ${clock(TR.start)}, ${TR.venue.split(",")[0]}`;if(v==="parents"&&myKids().length)d="Signed in for "+myKids().join(" and ");if(noScores())d=({results:"Every game and "+POTM,players:`Games and awards for each ${PL.replace(/s$/,"")}`,alerts:"Kick-off, half time and full time on your phone",opps:"Every team we play",review:"Appearances and milestones"})[v]||d;else if(NOSC)d=({results:"Every score and "+POTM,players:`Games and awards for each ${PL.replace(/s$/,"")}`})[v]||d;return `<button class="hm-tile${c}" data-view="${v}"><span class="ic">${ic}</span><b>${t}</b><span>${esc(d)}</span></button>`};
   const pics=GAL.filter(galOk),openPolls=POLLS.filter(pollOpen);
   if(openPolls.length||canWrite)HOME_ITEMS.some(x=>x[0]==="votes")||HOME_ITEMS.splice(4,0,["votes","🗳️","Votes",`${RUGBY?"Try":"Goal"} of the month and more`]);
   const fi=HOME_ITEMS.findIndex(x=>x[0]==="fund");if(fLive()){const t=["fund","💷","Fundraiser","Get your name on our pitch"];if(fi<0)HOME_ITEMS.splice(1,0,t)}else if(fi>=0)HOME_ITEMS.splice(fi,1);
@@ -280,7 +286,7 @@ function homeView(){if(noScores())return homeNoScores();
   <div class="cols">
     <section class="card">${ldone.length?`<h3>Latest ${LEAGUE_NAME} result</h3>${matchRow(ldone[ldone.length-1])}`:""}
       ${lnext?`<h3 style="margin-top:14px">Next ${LEAGUE_NAME} game</h3>${matchRow(lnext)}`:""}</section>
-    <section class="card"><h3>${LEAGUE_NAME} ${RUGBY?"try scorers":"goalscorers"}</h3>${lsc.length?`<table class="lb"><tbody>${lsc.map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td style="width:55%"><div class="bar"><i style="width:${Math.max(6,o.goals/lmax*100)}%"></i><b>${o.goals}</b></div></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No league ${SP.goals} yet.</p>`}</section>
+    ${NOSC?"":`<section class="card"><h3>${LEAGUE_NAME} ${RUGBY?"try scorers":"goalscorers"}</h3>${lsc.length?`<table class="lb"><tbody>${lsc.map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td style="width:55%"><div class="bar"><i style="width:${Math.max(6,o.goals/lmax*100)}%"></i><b>${o.goals}</b></div></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No league ${SP.goals} yet.</p>`}</section>`}
   </div>
   <h2 class="sect">All games ${season} <span class="hint">league, cup, friendlies and tournaments</span></h2>
   <section class="card"><h3>Overall record</h3>
@@ -294,8 +300,8 @@ function homeView(){if(noScores())return homeNoScores();
       ${(tn=>tn?`<h3 style="margin-top:14px">Next up</h3>${tCard(tn)}`:upcoming?`<h3 style="margin-top:14px">Next up</h3>${matchRow(upcoming)}`:"")(nextTournament(upcoming&&upcoming.date))}</section>
     ${(ms=>ms.length?`<section class="card"><h3>Recent milestones</h3>${ms.map(msRow).join("")}</section>`:"")(milestones().filter(x=>(x.date||"")>=new Date(Date.now()-60*864e5).toISOString().slice(0,10)).slice(0,6))}
     ${recentMedalsCard()}
-    <section class="card"><h3>Top ${RUGBY?"try ":""}scorers, all games</h3>${scorers.length?`<table class="lb"><tbody>${scorers.slice(0,8).map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td style="width:55%"><div class="bar"><i style="width:${Math.max(6,o.goals/max*100)}%"></i><b>${o.goals}</b></div></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No ${SP.goals} logged yet.</p>`}</section>
-    ${RUGBY?(pp=>`<section class="card"><h3>Top points scorers</h3>${pp.length?`<table class="lb"><tbody>${pp.slice(0,8).map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td style="width:55%"><div class="bar"><i style="width:${Math.max(6,o.pts/pp[0][1].pts*100)}%"></i><b>${o.pts}</b></div></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No points logged yet.</p>`}</section>`)(Object.entries(ps).filter(([,o])=>o.pts>0).sort((a,b)=>b[1].pts-a[1].pts||a[0].localeCompare(b[0]))):""}
+    ${NOSC?"":`<section class="card"><h3>Top ${RUGBY?"try ":""}scorers, all games</h3>${scorers.length?`<table class="lb"><tbody>${scorers.slice(0,8).map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td style="width:55%"><div class="bar"><i style="width:${Math.max(6,o.goals/max*100)}%"></i><b>${o.goals}</b></div></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No ${SP.goals} logged yet.</p>`}</section>`}
+    ${RUGBY&&!NOSC?(pp=>`<section class="card"><h3>Top points scorers</h3>${pp.length?`<table class="lb"><tbody>${pp.slice(0,8).map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td style="width:55%"><div class="bar"><i style="width:${Math.max(6,o.pts/pp[0][1].pts*100)}%"></i><b>${o.pts}</b></div></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No points logged yet.</p>`}</section>`)(Object.entries(ps).filter(([,o])=>o.pts>0).sort((a,b)=>b[1].pts-a[1].pts||a[0].localeCompare(b[0]))):""}
     ${SP.assists&&assistsTracked(season)?`<section class="card"><h3>Top assists</h3>${assisters.length?`<table class="lb"><tbody>${assisters.slice(0,8).map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td style="width:55%"><div class="bar"><i style="width:${Math.max(6,o.assists/assisters[0][1].assists*100)}%"></i><b>${o.assists}</b></div></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No assists logged yet.</p>`}</section>`:""}
     <section class="card"><h3>${esc(POTM.charAt(0).toUpperCase()+POTM.slice(1))}</h3>${potms.length?`<table class="lb"><tbody>${potms.map(([n,o])=>`<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td><span class="potm">${POTM_IC.repeat(Math.min(o.potm,6))}</span> <b>${o.potm}</b></td></tr>`).join("")}</tbody></table>`:`<p class="hint">No awards logged yet.</p>`}</section>
   </div>${fundStrip()}${sponsorStrip()}</div>`;
@@ -1584,7 +1590,7 @@ function pollCard(p){const mine=myVotes()[p.id],fam=myKids().length>0,locked=PRE
 function votesView(){
   if(pollNew&&canWrite)return pollForm();
   const open=POLLS.filter(pollOpen),past=POLLS.filter(p=>!pollOpen(p));
-  return `<div class="stack"><section class="card"><h2>🗳️ Votes</h2><p class="hint">${noScores()?"":`${RUGBY?"Try":"Goal"} of the month, `}players' player of the season and more. Tap to vote.</p>${canWrite?`<div class="btns edit-only" style="margin-top:8px">${noScores()?"":`<button class="btn gold" data-pollnew="gotm">${RUGBY?"Try":"Goal"} of the month</button>`}<button class="btn gold" data-pollnew="potss">Players' player of the season</button><button class="btn ghost" data-pollnew="other">Another vote</button></div>`:""}</section>
+  return `<div class="stack"><section class="card"><h2>🗳️ Votes</h2><p class="hint">${noGoals()?"":`${RUGBY?"Try":"Goal"} of the month, `}players' player of the season and more. Tap to vote.</p>${canWrite?`<div class="btns edit-only" style="margin-top:8px">${noGoals()?"":`<button class="btn gold" data-pollnew="gotm">${RUGBY?"Try":"Goal"} of the month</button>`}<button class="btn gold" data-pollnew="potss">Players' player of the season</button><button class="btn ghost" data-pollnew="other">Another vote</button></div>`:""}</section>
     ${open.length?open.map(pollCard).join(""):`<div class="card empty">No votes open right now.</div>`}
     ${past.length?`<h2 class="sect">Past votes</h2>${past.map(pollCard).join("")}`:""}</div>`}
 function pollForm(){const k=pollNew.kind,lastMonth=(d=>{d.setDate(0);return d.toISOString().slice(0,7)})(new Date());
@@ -2008,7 +2014,7 @@ function reviewView(){if(noScores())return reviewNoScores();
       <div><span>Longest winning run</span><b>${win.n}</b></div>
       ${SP.keeper?`<div><span>Clean sheets</span><b>${cs}</b></div>`:""}
       <div><span>${RUGBY?"Points":"Goals"} per game</span><b>${t.P?(t.F/t.P).toFixed(1):"–"}</b></div>
-      <div><span>Top ${RUGBY?"try ":""}scorer</span><b>${top("goals")?`${esc(top("goals")[0])} (${top("goals")[1].goals})`:"–"}</b></div>
+      ${NOSC?"":`<div><span>Top ${RUGBY?"try ":""}scorer</span><b>${top("goals")?`${esc(top("goals")[0])} (${top("goals")[1].goals})`:"–"}</b></div>`}
       ${RUGBY?`<div><span>Most points</span><b>${top("pts")?`${esc(top("pts")[0])} (${top("pts")[1].pts})`:"–"}</b></div>`:""}
       ${SP.assists&&assistsTracked(season)?`<div><span>Most assists</span><b>${top("assists")?`${esc(top("assists")[0])} (${top("assists")[1].assists})`:"–"}</b></div>`:""}
       <div><span>Most player of the match</span><b>${top("potm")?`${esc(top("potm")[0])} (${top("potm")[1].potm})`:"–"}</b></div>
@@ -2019,13 +2025,13 @@ function reviewView(){if(noScores())return reviewNoScores();
   ${SP.keeper?`<section class="card"><h3>Goalkeepers</h3>${Object.keys(ks).length?`<table class="lb"><thead><tr><th>Keeper</th><th>Games in goal</th><th>Shared games</th><th>Clean sheets</th><th>Saves</th></tr></thead><tbody>${Object.entries(ks).sort((a,b)=>b[1].cs-a[1].cs||b[1].g-a[1].g).map(([n,o])=>`<tr><td>🧤 ${esc(n)}</td><td>${o.g}</td><td>${o.shared}</td><td><b>${o.cs}</b></td><td>${o.saves}</td></tr>`).join("")}</tbody></table><p class="hint" style="margin-top:6px">Saves only count games with one keeper.</p>`:`<p class="hint">Tap 🧤 next to a player on the match form (or in Live match) to start keeper stats.</p>`}</section>`:""}
   <section class="card"><h3>Milestones</h3>${(ms=>ms.length?ms.map(msRow).join(""):`<p class="hint">None yet this season.</p>`)(milestones().filter(x=>seasonOf(x.date)===season))}</section>
   <section class="card"><h2>All-time club records</h2><div class="kv" style="margin-top:10px">
-      <div><span>Most ${SP.goals} in a game</span><b>${bestGame&&bestGame.g?`${esc(bestGame.n)} (${bestGame.g})`:"–"}</b>${bestGame&&bestGame.g?`<small>v ${esc(bestGame.m.opp)}, ${esc(bestGame.m.date)}</small>`:""}</div>
-      <div><span>Most ${SP.goals} in a season</span><b>${bestSeason&&bestSeason[1]?`${esc(bestSeason[0].split("|")[1])} (${bestSeason[1]})`:"–"}</b>${bestSeason?`<small>${esc(bestSeason[0].split("|")[0])}</small>`:""}</div>
+      ${NOSC?"":`<div><span>Most ${SP.goals} in a game</span><b>${bestGame&&bestGame.g?`${esc(bestGame.n)} (${bestGame.g})`:"–"}</b>${bestGame&&bestGame.g?`<small>v ${esc(bestGame.m.opp)}, ${esc(bestGame.m.date)}</small>`:""}</div>
+      <div><span>Most ${SP.goals} in a season</span><b>${bestSeason&&bestSeason[1]?`${esc(bestSeason[0].split("|")[1])} (${bestSeason[1]})`:"–"}</b>${bestSeason?`<small>${esc(bestSeason[0].split("|")[0])}</small>`:""}</div>`}
       <div><span>Biggest win</span><b>${allBig&&allBig.us>allBig.them?nice(allBig):"–"}</b></div>
       <div><span>Longest unbeaten run</span><b>${allUnb.n} games</b>${allUnb.n?`<small>${esc(allUnb.from.date)} to ${esc(allUnb.to.date)}</small>`:""}</div>
       <div><span>Most appearances</span><b>${mostApps&&mostApps[1].apps?`${esc(mostApps[0])} (${mostApps[1].apps})`:"–"}</b><small>Counts only games where appearances were recorded</small></div>
     </div>
-    <h3 style="margin-top:14px">All-time top ${RUGBY?"try ":""}scorers</h3><table class="lb"><tbody>${Object.entries(career).filter(([,o])=>o.goals).sort((a,b)=>b[1].goals-a[1].goals).slice(0,10).map(([n,o],i)=>`<tr class="click" data-player="${esc(n)}"><td>${i+1}. ${esc(n)}</td><td><b>${o.goals}</b></td></tr>`).join("")}</tbody></table></section>
+    ${NOSC?"":`<h3 style="margin-top:14px">All-time top ${RUGBY?"try ":""}scorers</h3><table class="lb"><tbody>${Object.entries(career).filter(([,o])=>o.goals).sort((a,b)=>b[1].goals-a[1].goals).slice(0,10).map(([n,o],i)=>`<tr class="click" data-player="${esc(n)}"><td>${i+1}. ${esc(n)}</td><td><b>${o.goals}</b></td></tr>`).join("")}</tbody></table>`}</section>
   ${viewsCard()}${sponsorCard()}
   <section class="card edit-only"><h3>Backup</h3><p class="hint">Download everything (matches, players, tournaments, honours) to keep a copy. A copy is also saved automatically each month.</p><div class="btns" style="margin-top:8px"><button class="btn" id="bkJson">Download full backup</button><button class="btn ghost" id="bkCsv">Download results as a spreadsheet (CSV)</button></div></section>
   </div>`;
@@ -2255,7 +2261,7 @@ function pitchHtml(L,editable){const F=formOf(L);
 function commentary(e,m){const opp=esc(m.opp||"the opposition");if(RUGBY){const r=rugbyCommentary(e,opp);if(r!=null)return r}
   switch(e.k){case "lu":return `<b>${e.re?"Line-up change":"Line-up confirmed"}</b> (${esc(e.form)}): ${esc(e.line[0])} in goal, ${e.line.slice(1).map(esc).join(", ")}.${e.bench&&e.bench.length?` Subs: ${e.bench.map(esc).join(", ")}.`:""}`;
     case "ko":return `<b>Kick-off!</b> ${esc(TEAM.name)} line up in a ${esc(e.form)}: ${e.line.map(esc).join(", ")}.`;
-    case "goal":return `<b>GOAL!</b> ${esc(e.n)} scores for ${esc(TEAM.name)}${e.a?`, set up by ${esc(e.a)}`:""}. ${e.s}`;
+    case "goal":return e.n?`<b>GOAL!</b> ${esc(e.n)} scores for ${esc(TEAM.name)}${e.a?`, set up by ${esc(e.a)}`:""}. ${e.s}`:`<b>GOAL!</b> ${esc(TEAM.name)} score${e.a?`, set up by ${esc(e.a)}`:""}. ${e.s}`;
     case "them":return `Goal for ${opp}. ${e.s}`;
     case "sub":return `Substitution: <b>${esc(e.on)}</b> comes on for ${esc(e.off)}.`;
     case "gk":return `${esc(e.n)} goes in goal.`;
@@ -2270,7 +2276,7 @@ const RSCORE={try:"Try",con:"Conversion",pen:"Penalty goal",drop:"Drop goal",pt:
 function rugbyCommentary(e,opp){const L=x=>x.map(esc).join(", ");if(e.k==="act"||e.k==="opp")return null;
   if(e.k==="lu"){const fb=fwdBacks(e.form,e.line),h=`<b>${e.re?"Line-up change":"Line-up confirmed"}</b> (${esc(e.form)}): `;
     return h+(fb?`Forwards: ${L(fb.fw)}. Backs: ${L(fb.bk)}.`:`${L(e.line.filter(Boolean))}.`)+(e.bench&&e.bench.length?` Replacements: ${L(e.bench)}.`:"")}
-  if(e.k==="goal")return e.t==="pt"?`<b>Penalty try</b> to ${esc(TEAM.name)}. ${e.s}`:e.t==="con"?`Conversion by ${esc(e.n)}. ${e.s}`:e.t==="pen"?`Penalty goal by ${esc(e.n)}. ${e.s}`:e.t==="drop"?`<b>Drop goal</b> by ${esc(e.n)}! ${e.s}`:`<b>TRY!</b> ${esc(e.n)} scores for ${esc(TEAM.name)}. ${e.s}`;
+  if(e.k==="goal")return e.t==="pt"?`<b>Penalty try</b> to ${esc(TEAM.name)}. ${e.s}`:e.t==="con"?`Conversion by ${esc(e.n)}. ${e.s}`:e.t==="pen"?`Penalty goal by ${esc(e.n)}. ${e.s}`:e.t==="drop"?`<b>Drop goal</b> by ${esc(e.n)}! ${e.s}`:`<b>TRY!</b> ${e.n?esc(e.n)+" scores for":"for"} ${esc(TEAM.name)}. ${e.s}`;
   if(e.k==="them")return `${RSCORE[e.t]||"Score"} for ${opp}. ${e.s}`;
   if(e.k==="sub")return `Replacement: <b>${esc(e.on)}</b> comes on for ${esc(e.off)}.`;
   return null}
@@ -2278,7 +2284,7 @@ const evIcon=e=>e.k==="act"||e.k==="opp"?lmIcon(e):RUGBY&&e.k==="goal"?(e.t==="t
 function timelineHtml(L,m,asc){const ev=(L&&L.events||[]).slice();if(!asc)ev.reverse();
   return ev.length?`<ol class="tl">${ev.map(e=>`<li class="${e.k}"><span class="mn">${esc(e.k==="ht"?"HT":e.k==="ft"?"FT":e.m||"")}</span><span class="ic">${evIcon(e)}</span><span>${commentary(e,m)}</span></li>`).join("")}</ol>`:`<p class="hint">Nothing yet. Updates appear here as they happen.</p>`}
 function liveBoard(m,L){const st=L&&L.status;const lab=st==="live"?`<span class="lv">LIVE</span> ${minuteOf(L)}`:st==="ht"?"Half time":st==="ft"?"Full time":"Not started";
-  const ev=(L&&L.events)||[];const by={};ev.filter(e=>e.k==="goal"&&(!RUGBY||e.t==="try")).forEach(e=>{(by[e.n]=by[e.n]||[]).push(e.m)});
+  const ev=(L&&L.events)||[];const by={};ev.filter(e=>e.k==="goal"&&e.n&&(!RUGBY||e.t==="try")).forEach(e=>{(by[e.n]=by[e.n]||[]).push(e.m)});
   const ours=Object.entries(by).map(([n,ms])=>`${esc(n)} ${ms.map(esc).join(", ")}`);const theirs=ev.filter(e=>e.k==="them"&&(!RUGBY||e.t==="try")).map(e=>esc(e.m));
   const kicks=RUGBY?(kk=>{ev.filter(e=>e.k==="goal"&&e.n&&KICK[e.t]).forEach(e=>{const o=kk[e.n]=kk[e.n]||{};o[e.t]=(o[e.t]||0)+1});return Object.entries(kk).map(([n,k])=>`<span>🎯 ${esc(n)} (${kickText(k)})</span>`)})({}):[];
   const sc=ours.length||theirs.length||kicks.length?`<div class="scorers"><div>${ours.map(x=>`<span>${SP.ball} ${x}</span>`).join("")}${kicks.join("")}</div><div>${theirs.length?`<span>${SP.ball} ${theirs.join(", ")}</span>`:""}</div></div>`:"";
@@ -2297,7 +2303,7 @@ function rugbyAsk(m,on){
   return ""}
 // a score for us: a try (n = the scorer), a kick (n = the kicker) or a penalty try (no name)
 async function rugbyScore(t,n){const m=matches.find(x=>x.id===LV.id),p=SP.pts[t]||0,body={};
-  if(t==="try"){const pl=Object.assign({},m.played||{});pl[n]=(pl[n]||0)+1;m.played=body.played=pl}
+  if(t==="try"&&n){const pl=Object.assign({},m.played||{});pl[n]=(pl[n]||0)+1;m.played=body.played=pl}
   if(KICK[t]&&n){const k=JSON.parse(JSON.stringify(m.kicks||{}));const o=k[n]=k[n]||{};o[t]=(o[t]||0)+1;m.kicks=body.kicks=k}
   m.us=body.us=(+m.us||0)+p;addEv(Object.assign({k:"goal",t,p,na:1},n?{n}:{}));
   LV.ask=(t==="try"||t==="pt"&&SP.ptConv)&&KINDS.includes("con")?(n||TEAM.name):null;LV.askKick=null;liveSaveLocal();render();
@@ -2318,11 +2324,11 @@ function liveView(){
   const pl=played(m),as=assistsOf(m),on=onPitch(),F=formOf(LV);
   return `<div class="live">${pr}${liveBoard(m,LV)}${planDueHtml()}
   <div class="btns">${LV.status==="live"&&LV.half===1&&!LV.noHt?`<button class="btn" id="lvHt">Half time</button>`:""}${LV.status==="ht"?`<button class="btn gold" id="lv2h">Start 2nd half</button>`:""}
-    <button class="btn ghost" id="lvOther">${RUGBY?"🏉 Try by someone else":"⚽ Someone else scored"}</button><button class="btn ghost" id="lvThem">+ ${esc(m.opp.split(" ")[0])} scored</button><button class="btn ghost" data-lvact="__opp">➕ ${esc(m.opp.split(" ")[0])} moment</button><button class="btn ghost" id="lvUndo">Undo last</button>
+    ${NOSC?`<button class="btn gold" id="lvUs">${SP.ball} We scored</button>`:`<button class="btn ghost" id="lvOther">${RUGBY?"🏉 Try by someone else":"⚽ Someone else scored"}</button>`}<button class="btn ghost" id="lvThem">+ ${esc(m.opp.split(" ")[0])} scored</button><button class="btn ghost" data-lvact="__opp">➕ ${esc(m.opp.split(" ")[0])} moment</button><button class="btn ghost" id="lvUndo">Undo last</button>
     ${fmSeg("lvform",LV.form,false,false)}</div>${RUGBY?rugbyLiveExtras(m):""}
   ${pitchHtml(LV,false)}
   <div class="lp">${LV.slots.map((n,i)=>n?`<div class="pl on"><div class="nm"><span>${esc(n)}</span><span class="tag">${esc(F.label[i])}</span></div>
-    <div class="acts"><button class="goal" data-lvgoal="${esc(n)}">${RUGBY?`🏉 Try ${pl[n]||0}`:`⚽ ${pl[n]||0}`}</button><button data-lvsub="${i}">🔁 Sub</button><button data-lvact="${esc(n)}" aria-label="Something ${esc(n)} did">➕</button>${RUGBY?`<button data-lvsin="${i}" aria-label="Sin bin ${esc(n)}">🟨</button>`:""}</div></div>`:"").join("")}</div>
+    <div class="acts">${NOSC?"":`<button class="goal" data-lvgoal="${esc(n)}">${RUGBY?`🏉 Try ${pl[n]||0}`:`⚽ ${pl[n]||0}`}</button>`}<button data-lvsub="${i}">🔁 Sub</button><button data-lvact="${esc(n)}" aria-label="Something ${esc(n)} did">➕</button>${RUGBY?`<button data-lvsin="${i}" aria-label="Sin bin ${esc(n)}">🟨</button>`:""}</div></div>`:"").join("")}</div>
   <p class="hint"><b>Subs bench:</b> ${bench().map(esc).join(", ")||"none"}. Rolling subs: tap 🔁 on the player coming off.</p>
   ${lateAddHtml()}
   <div class="btns">${(LV.half===2||LV.noHt)&&LV.status==="live"?`<button class="btn gold bigbtn" id="lvDone">Full time: save and finish</button>`:""}<button class="btn ghost" data-tl="${esc(m.id)}">Parents' view</button><button class="btn ghost" data-view="fixtures">${m.practice?"End practice":"Leave (keeps going)"}</button></div>
@@ -2706,7 +2712,7 @@ function mdView(){const m=matches.find(x=>x.id===mdMatch);
 function liveNow(){const t=todayLocal();return matches.filter(m=>m.live&&(m.live.status==="live"||m.live.status==="ht"||(m.live.status==="ft"&&m.date===t)))}
 function renderTicker(){const el=document.getElementById("ticker");if(!el)return;const L=liveNow();
   if(!L.length){el.hidden=true;el.innerHTML="";el.dataset.h="";return}
-  const items=L.map(m=>{const g=(m.live.events||[]).filter(e=>e.k==="goal"&&(!RUGBY||e.t==="try")).map(e=>`${e.n} ${e.m}`).join(", ");const st=m.live.status==="live"?`🔴 LIVE ${minuteOf(m.live)}`:m.live.status==="ht"?"⏸ HALF TIME":"🏁 FULL TIME";
+  const items=L.map(m=>{const g=(m.live.events||[]).filter(e=>e.k==="goal"&&e.n&&(!RUGBY||e.t==="try")).map(e=>`${e.n} ${e.m}`).join(", ");const st=m.live.status==="live"?`🔴 LIVE ${minuteOf(m.live)}`:m.live.status==="ht"?"⏸ HALF TIME":"🏁 FULL TIME";
     return `<button class="tk" data-tl="${esc(m.id)}">${m.practice?"PRACTICE · ":""}${st} · ${esc(TEAM.name)} ${m.hidden?"v":`${m.us??0}–${m.them??0}`} ${esc(m.opp)}${g?` · ${SP.ball} ${esc(g)}`:""} · Tap to follow</button>`}).join("");
   const h=`<div class="tkin">${items}${items}</div>`;el.hidden=false;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 // ---------- replay a game: the match alerts again, one after another, with the score ticking over ----------
@@ -2835,7 +2841,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)spkWake()}
 window.goalFlash=goalFlash;function goalFlash(n,score,t){document.querySelectorAll(".gflash").forEach(x=>x.remove());const d=document.createElement("div");d.className="gflash";d.innerHTML=`<div class="gf-in"><b>${RUGBY?({pen:"PENALTY!",drop:"DROP GOAL!",pt:"PENALTY TRY!",con:"CONVERTED!"})[t]||"TRY!":"GOAL!"}</b>${n?`<span>${esc(n)}</span>`:""}${score?`<em>${esc(score)}</em>`:""}</div>`;d.onclick=()=>d.remove();document.body.appendChild(d);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>d.remove(),3600)}
 async function pollLive(){if(!sb||!matches.length)return;const t=todayLocal();if(!matches.some(m=>m.date===t||(m.live&&(m.live.status==="live"||m.live.status==="ht"))))return;
   try{const {data}=await sb.from("matches").select("id,us,them,live,played,assists,keepers,date"+(RUGBY?",kicks":"")).eq("date",t);
-    (data||[]).forEach(r=>{if(LV&&LV.id===r.id&&view==="live")return;const raw=RAW.find(x=>x.id===r.id);if(raw)Object.assign(raw,r);if(noScores())r=maskScore(r);const m=matches.find(x=>x.id===r.id);if(m){if(m.us!=null&&+r.us>+m.us&&r.live&&r.live.status!=="ft"){const g=((r.live.events||[]).filter(e=>e.k==="goal").pop()||{});goalFlash(g.n,`${TEAM.shortName||TEAM.name} ${r.us}-${r.them} ${m.opp}`,g.t)}Object.assign(m,r)}});}catch(e){}
+    (data||[]).forEach(r=>{if(LV&&LV.id===r.id&&view==="live")return;const raw=RAW.find(x=>x.id===r.id);if(raw)Object.assign(raw,r);if(noScores())r=maskScore(r);r=maskScorers(r);const m=matches.find(x=>x.id===r.id);if(m){if(m.us!=null&&+r.us>+m.us&&r.live&&r.live.status!=="ft"){const g=((r.live.events||[]).filter(e=>e.k==="goal").pop()||{});goalFlash(g.n,`${TEAM.shortName||TEAM.name} ${r.us}-${r.them} ${m.opp}`,g.t)}Object.assign(m,r)}});}catch(e){}
   renderTicker();if(view==="tl")render();else refreshHomeLive();liveNewsCheck()}
 // ---------- supporter cheers: anyone with the link picks a ready-made cheer for the team (supabase/13_cheers.sql) ----------
 // The words come from this list only (no typing), so nothing needs checking; the sender can add their own first name.
@@ -2884,7 +2890,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-chee
   toast("Cheer sent! 📣");await loadCheers(d.mid,false)});
 document.addEventListener("input",e=>{if(e.target.id==="cheerName")try{e.target.classList.remove("need");localStorage.setItem(SK+".cheerName",e.target.value.trim())}catch(x){}});
 setInterval(pollLive,15000);setInterval(()=>{renderTicker();refreshHomeLive();if(view==="live"&&LV&&LV.plan&&!LV.plan.due&&!LV.ask&&LV.subSlot==null&&planDue()){render();return}if(view==="live"&&LV&&LV.status==="live"&&!LV.ask&&LV.subSlot==null){const b=document.querySelector(".live .board small");if(b)b.innerHTML=`<span class="lv">LIVE</span> ${minuteOf(LV)}`}},20000);
-async function liveGoal(n){const m=matches.find(x=>x.id===LV.id);const pl=Object.assign({},m.played||{});pl[n]=(pl[n]||0)+1;m.played=pl;m.us=(+m.us||0)+1;addEv({k:"goal",n});LV.ask=n;liveSaveLocal();render();goalFlash(n,`${TEAM.shortName||TEAM.name} ${m.us}-${+m.them||0} ${m.opp}`);await livePush({played:pl,us:m.us})}
+async function liveGoal(n){const m=matches.find(x=>x.id===LV.id);if(NOSC||!n){m.us=(+m.us||0)+1;addEv({k:"goal",na:1});LV.ask=null;liveSaveLocal();render();goalFlash("",`${TEAM.shortName||TEAM.name} ${m.us}-${+m.them||0} ${m.opp}`);await livePush({us:m.us});return}const pl=Object.assign({},m.played||{});pl[n]=(pl[n]||0)+1;m.played=pl;m.us=(+m.us||0)+1;addEv({k:"goal",n});LV.ask=n;liveSaveLocal();render();goalFlash(n,`${TEAM.shortName||TEAM.name} ${m.us}-${+m.them||0} ${m.opp}`);await livePush({played:pl,us:m.us})}
 async function liveAssist(n){const m=matches.find(x=>x.id===LV.id);const ev=LV.events[LV.events.length-1];if(n){const a=Object.assign({},m.assists||{});a[n]=(a[n]||0)+1;m.assists=a;if(ev&&ev.k==="goal")ev.a=n}else if(ev&&ev.k==="goal")ev.na=1;LV.ask=null;liveSaveLocal();render();await livePush({assists:m.assists||{}})}
 function liveFinishPlayed(m){const pl=Object.assign({},m.played||{});Object.keys(LV.mins).concat(Object.keys(LV.onSince)).forEach(n=>{if(!(n in pl))pl[n]=0});return pl}
 function liveHalves(){const h={};[1,2].forEach(q=>(LV.touched[q]||[]).forEach(n=>h[n]=(h[n]||0)+1));return h}
@@ -3041,7 +3047,7 @@ function ssRow(r){const g=f=>SS.map[f]==null?"":ssNorm(r[SS.map[f]]);const date=
   const hm=/\s*[\[(](h|a|home|away)[\])]\s*$/i.exec(opp);if(hm){if(!ha)ha=/^a/i.test(hm[1])?"A":"H";opp=opp.slice(0,hm.index).trim()}
   let us=null,them=null;const sc=ssScore(g("score"));if(sc)[us,them]=sc;if(SS.map.us!=null&&ssNum(g("us"))!=null)us=ssNum(g("us"));if(SS.map.them!=null&&ssNum(g("them"))!=null)them=ssNum(g("them"));if(us==null||them==null)us=them=null;
   let comp=g("comp");comp=/cup|trophy|shield|plate|vase/i.test(comp)?"Cup":/friend/i.test(comp)?"Friendly":/tourn|festival/i.test(comp)?"Friendly":comp||!g("comp")?"League":"League";
-  const goals=ssScorers(g("scorers")),ko=ftTime(g("ko"));
+  const goals=ssScorers(NOSC?"":g("scorers")),ko=ftTime(g("ko"));
   const ex=matches.find(m=>m.date===date&&sameOpp(m.opp,opp));
   let state="new",what=[];if(ex){if(us!=null&&(ex.us!==us||ex.them!==them))what.push(result(ex)?"change score":"add score");
     if(Object.keys(goals).length&&!Object.keys(played(ex)).some(n=>played(ex)[n]>0))what.push("add scorers");if(g("potm")&&!ex.potm)what.push(POTM||"POTM");if(g("notes")&&!ex.notes)what.push("notes");
@@ -3077,7 +3083,7 @@ function ssView(){if(!canWrite||!SS)return `<div class="card empty">Coaches only
     <details${SS.rows?"":" open"}><summary>Or copy the cells and paste them</summary><textarea id="ss-paste" rows="6" style="width:100%" placeholder="Select the rows in your spreadsheet (headings too), copy, and paste here"></textarea><div class="btns" style="margin-top:6px"><button class="btn gold" id="ssPaste">Read these</button></div></details>
     ${SS.busy?`<p class="hint">Reading the file…</p>`:""}${SS.msg?`<div class="note">${esc(SS.msg)}</div>`:""}</section>
   ${SS.rows?`<section class="card stack"><h3>Which column is which?</h3><p class="hint" style="margin:0">${SS.file?`From <b>${esc(SS.file)}</b>. `:""}We've had a guess from the headings. Change any that are wrong.</p>
-    <div class="grid2">${SS_FIELDS.map(([f,l,req])=>`<label class="f">${esc(l)}${req?" *":""}<select data-ssmap="${f}"><option value="">(not in my sheet)</option>${Array.from({length:n},(_,i)=>`<option value="${i}"${SS.map[f]===i?" selected":""}>${esc(colName(i))}${sample(i)?` · e.g. ${esc(sample(i))}`:""}</option>`).join("")}</select></label>`).join("")}</div>
+    <div class="grid2">${SS_FIELDS.filter(([f])=>!NOSC||f!=="scorers").map(([f,l,req])=>`<label class="f">${esc(l)}${req?" *":""}<select data-ssmap="${f}"><option value="">(not in my sheet)</option>${Array.from({length:n},(_,i)=>`<option value="${i}"${SS.map[f]===i?" selected":""}>${esc(colName(i))}${sample(i)?` · e.g. ${esc(sample(i))}`:""}</option>`).join("")}</select></label>`).join("")}</div>
     <label class="row" style="cursor:pointer"><span>The first row is headings</span><input type="checkbox" id="ss-head"${SS.head?" checked":""} style="width:20px;height:20px"></label></section>
   <section class="card stack"><h3>${list.length?`${list.length} game${list.length>1?"s":""} found`:"No games found yet"}</h3>${list.length?`
     <div class="av">${list.map(f=>`<label class="row" style="cursor:pointer;align-items:flex-start"><span><input type="checkbox" data-sspick="${esc(f.key)}"${f.state==="same"?" disabled":SS.picks.has(f.key)?" checked":""} style="width:20px;height:20px;vertical-align:-4px;margin-right:8px"><b>${esc(shortDay(f.date))}</b> ${f.ha==="A"?"at":"v"} ${esc(f.opp)}${f.us!=null?` <b>${f.us}-${f.them}</b>`:""}<br><span class="hint">${[f.comp!=="League"?f.comp:"",Object.entries(f.goals).map(([k,v])=>k+(v>1?" "+v:"")).join(", "),f.potm?`${POTM||"POTM"}: ${f.potm}`:""].filter(Boolean).map(esc).join(" · ")}</span></span><span class="pill">${f.state==="new"?(f.us!=null?"New result":f.date>=todayLocal()?"New fixture":"New game"):f.state==="update"?esc(f.what.join(", ")):"Already on the site"}</span></label>`).join("")}</div>
@@ -3242,7 +3248,7 @@ function medalDefs(){if(medalDefs.c)return medalDefs.c;const G=SP.goal,Gs=SP.goa
   medalDefs.c=out.filter(d=>!d.sp||(d.sp==="rugby")===RUGBY);return medalDefs.c}
 const mdDef=id=>medalDefs().find(d=>d.id===id);
 // the medals a visitor can see: medals that need scores are hidden when the club keeps scores private
-const mdShown=()=>medalDefs().filter(d=>!d.sc||!noScores());
+const mdShown=()=>medalDefs().filter(d=>!d.sc||!noGoals());
 const MD_EV=new Set(["early","late","opener","eq","winner","comeback"]);
 // work out every player's medals for a list of games (a season). Returns {won:{name:{id:{id,date,opp,mid}}}, stat:{name:{...}}}
 function medalsFor(list){const sOf=seasonOf((list[0]||{}).date||"")||season,key=sOf+"|"+list.length+"|"+list.reduce((a,m)=>a+(+m.us||0)+(+m.them||0)+Object.keys(played(m)).length+(m.potm?1:0),0);if(medalsFor.k===key&&medalsFor.m===matches&&medalsFor.t===tournaments&&medalsFor.p===POMS)return medalsFor.c;
@@ -3401,7 +3407,7 @@ function medalsView(){const list=seasonMatches(),c=medalsFor(list),defs=mdShown(
   const who=id=>Object.entries(c.won).filter(([,w])=>w[id]).map(([n])=>n).sort((a,b)=>(+numOf(a)||99)-(+numOf(b)||99)||a.localeCompare(b));
   const kids=myKids(),mine=signed?myMedals():[];
   const roster=[...new Set([...players.filter(p=>p.current).map(p=>p.name),...Object.keys(c.won)])].sort((a,b)=>(+numOf(a)||99)-(+numOf(b)||99)||a.localeCompare(b));
-  return `<div class="stack"><section class="card"><h2 style="margin-top:0">🏅 Medals: ${esc(season)}</h2><p class="hint">Players win medals for what they do across the season: ${noScores()?"turning up, tournaments and awards":`${SP.goals}, ${SP.assists?"assists, clean sheets, ":""}turning up, team wins and awards`}. There are ${defs.length} to collect, from bronze up to platinum, and they go in the sticker book at the end of the season.</p>
+  return `<div class="stack"><section class="card"><h2 style="margin-top:0">🏅 Medals: ${esc(season)}</h2><p class="hint">Players win medals for what they do across the season: ${noScores()?"turning up, tournaments and awards":NOSC?`${SP.keeper?"clean sheets, ":""}turning up, team wins and awards`:`${SP.goals}, ${SP.assists?"assists, clean sheets, ":""}turning up, team wins and awards`}. There are ${defs.length} to collect, from bronze up to platinum, and they go in the sticker book at the end of the season.</p>
     ${kids.length?`<div class="btns">${kids.map(n=>`<button class="btn gold" data-player="${esc(n)}">${esc(n)}'s medals</button>`).join("")}</div>`:""}</section>
     ${signed?`<section class="card"><h3>Your badges: ${mine.filter(x=>x.got).length} of ${mine.length}</h3><p class="hint">${canWrite?"For you and the coaching team, for keeping the site going.":"For using the site. They're kept on this phone's sign-in, and nobody else sees them."}</p>
       <div class="mdgrid">${mine.slice().sort((a,b)=>b.got-a.got).map(x=>medalHtml(x.d,{locked:!x.got,sub:x.got?"Won":`${Math.min(x.have,x.d.at)} of ${x.d.at}`,prog:x.got?null:Math.min(.99,x.have/x.d.at)})).join("")}</div></section>`
@@ -3442,7 +3448,7 @@ function bookView(){
     .sort((a,b)=>(+numOf(a)||99)-(+numOf(b)||99)||a.localeCompare(b));
   const st=n=>Object.assign({apps:0,goals:0,assists:0,potm:0,pts:0},ps[n]||{});
   const pot=n=>ts.filter(x=>x.potm===n).length;
-  const scorers=roster.filter(n=>st(n).goals).sort((a,b)=>st(b).goals-st(a).goals).slice(0,8);
+  const scorers=NOSC?[]:roster.filter(n=>st(n).goals).sort((a,b)=>st(b).goals-st(a).goals).slice(0,8);
   const at=SP.assists&&assistsTracked(season),tracked=appsTracked(list);
   const troph=[...ts.filter(x=>x.trophy).map(x=>({title:x.name,ach:x.trophy,date:x.date,when:tRange(x)})),...honours.filter(h=>seasonOf(h.date)===season).map(h=>({title:h.title,ach:h.achievement,date:h.date}))];
   let pg=0;const page=(cls,body)=>{pg++;return `<section class="bp ${cls}"><div class="band t"></div><div class="inner">${body}</div><div class="band b"></div><div class="pno">${pg}</div></section>`};
@@ -3454,15 +3460,15 @@ function bookView(){
   // season in numbers
   out+=page("",`<h1 class="ttl">The season in numbers</h1>
     <div class="rec">${[["P","Played"],["W","Won"],["D","Drawn"],["L","Lost"],["F","Scored"],["A","Conceded"],["GD",RUGBY?"Points diff":"Goal diff"]].map(([k,l])=>`<div><b>${k==="GD"&&t.GD>0?"+":""}${t[k]}</b><span>${l}</span></div>`).join("")}</div>
-    <div class="two"><div><h3>Top ${RUGBY?"try ":""}scorers</h3><table>${scorers.map((n,i)=>`<tr><td>${i+1}. ${esc(n)}</td><td class="n">${st(n).goals}</td></tr>`).join("")||`<tr><td>No ${SP.goals} logged yet</td></tr>`}</table>${RUGBY?`<h3 style="margin-top:6mm">Points</h3><table>${roster.filter(n=>st(n).pts).sort((a,b)=>st(b).pts-st(a).pts).slice(0,6).map(n=>`<tr><td>🎯 ${esc(n)}</td><td class="n">${st(n).pts}</td></tr>`).join("")||`<tr><td>None yet</td></tr>`}</table>`:""}</div>
+    <div class="two"><div>${NOSC?"":`<h3>Top ${RUGBY?"try ":""}scorers</h3>`}<table>${NOSC?"":scorers.map((n,i)=>`<tr><td>${i+1}. ${esc(n)}</td><td class="n">${st(n).goals}</td></tr>`).join("")||`<tr><td>No ${SP.goals} logged yet</td></tr>`}</table>${RUGBY?`<h3 style="margin-top:6mm">Points</h3><table>${roster.filter(n=>st(n).pts).sort((a,b)=>st(b).pts-st(a).pts).slice(0,6).map(n=>`<tr><td>🎯 ${esc(n)}</td><td class="n">${st(n).pts}</td></tr>`).join("")||`<tr><td>None yet</td></tr>`}</table>`:""}</div>
     <div><h3>${esc(POTM.charAt(0).toUpperCase()+POTM.slice(1))}</h3><table>${roster.filter(n=>st(n).potm).sort((a,b)=>st(b).potm-st(a).potm).map(n=>`<tr><td>${POTM_IC} ${esc(n)}</td><td class="n">${st(n).potm}</td></tr>`).join("")||`<tr><td>None yet</td></tr>`}</table>
     ${at?`<h3 style="margin-top:6mm">Assists</h3><table>${roster.filter(n=>st(n).assists).sort((a,b)=>st(b).assists-st(a).assists).slice(0,6).map(n=>`<tr><td>🅰️ ${esc(n)}</td><td class="n">${st(n).assists}</td></tr>`).join("")||`<tr><td>None yet</td></tr>`}</table>`:""}</div></div>
     ${troph.length?`<div class="hl">🏆 ${troph.map(x=>`${esc(x.title)}: ${esc(x.ach)}`).join(" · ")}</div>`:""}`);
   // results (split across pages, 34 rows each)
   const rows=sortMatches(list.filter(m=>result(m)||m.comp==="Tournament"));
   for(let i=0;i<Math.max(rows.length,1);i+=34){const chunk=rows.slice(i,i+34);
-    out+=page("",`<h1 class="ttl">Results${i?" (continued)":""}</h1><table class="res"><tr><th>Date</th><th>Opponent</th><th>Comp</th><th>Score</th><th></th><th>Scorers</th></tr>
-    ${chunk.map(m=>{const r=result(m);const tn=m.tournament_id?tournaments.find(x=>x.id===m.tournament_id):null;return `<tr><td>${nice(m.date)}</td><td>${esc(m.opp||"")}${m.stage&&m.stage!=="placeholder"?` <span class="hint">(${esc(m.stage)})</span>`:""}</td><td>${esc(tn?tn.name:m.comp||"")}</td><td class="n">${r?`${m.us}–${m.them}`:""}</td><td>${r?`<span class="wdl ${r}">${r}</span>`:""}</td><td class="hint">${esc(Object.entries(played(m)).filter(([,g])=>g>0).map(([n,g])=>n+(g>1?` ×${g}`:"")).join(", "))}</td></tr>`}).join("")||`<tr><td colspan="6">No results yet.</td></tr>`}</table>`)}
+    out+=page("",`<h1 class="ttl">Results${i?" (continued)":""}</h1><table class="res"><tr><th>Date</th><th>Opponent</th><th>Comp</th><th>Score</th><th></th>${NOSC?"":"<th>Scorers</th>"}</tr>
+    ${chunk.map(m=>{const r=result(m);const tn=m.tournament_id?tournaments.find(x=>x.id===m.tournament_id):null;return `<tr><td>${nice(m.date)}</td><td>${esc(m.opp||"")}${m.stage&&m.stage!=="placeholder"?` <span class="hint">(${esc(m.stage)})</span>`:""}</td><td>${esc(tn?tn.name:m.comp||"")}</td><td class="n">${r?`${m.us}–${m.them}`:""}</td><td>${r?`<span class="wdl ${r}">${r}</span>`:""}</td>${NOSC?"":`<td class="hint">${esc(Object.entries(played(m)).filter(([,g])=>g>0).map(([n,g])=>n+(g>1?` ×${g}`:"")).join(", "))}</td>`}</tr>`}).join("")||`<tr><td colspan="6">No results yet.</td></tr>`}</table>`)}
   // honours
   if(troph.length)out+=page("",`<h1 class="ttl">Honours</h1>${troph.map(x=>`<div class="hl" style="font-size:16pt">${trophyIcon(x.ach)} ${esc(x.title)}: ${esc(x.ach)} <span class="hint">${x.when||nice(x.date)}</span></div>`).join("")}
     ${ts.filter(x=>x.potm).length?`<h3 style="margin-top:8mm">Players of the tournament</h3><table>${ts.filter(x=>x.potm).map(x=>`<tr><td>⭐ ${esc(x.potm)}</td><td>${esc(x.name)}</td></tr>`).join("")}</table>`:""}
@@ -3471,7 +3477,7 @@ function bookView(){
   roster.forEach((n,i)=>{const o=st(n),mds=bookMedals(n,list),many=mds.length>16;const best=sortMatches(list.filter(m=>(played(m)[n]||0)>0)).sort((a,b)=>played(b)[n]-played(a)[n])[0];
     out+=page("player",`<div class="top"><div class="slot">${BOOK_PH[n]&&BOOK_LAYOUT==="print"?`<img src="${BOOK_PH[n]}" alt="">`:(BOOK_LAYOUT==="stickers"?`<div class="sn">${i+2}</div><div class="sl">Stick ${esc(n)} here</div>`:BOOK_LAYOUT==="print"?`<div class="sl">Add ${esc(n)}'s photo</div>`:`<div class="sn">${esc(numOf(n))||"·"}</div><div class="sl">${esc(n)}</div>`)}</div>
       <div><div class="big">${esc(numOf(n))||"·"}</div><h1 class="pname">${esc(n)}</h1>
-      <div class="stats">${tracked?`<div><b>${o.apps}</b><span>Games</span></div>`:""}<div><b>${o.goals}</b><span>${SP.Goals}</span></div>${RUGBY?`<div><b>${o.pts}</b><span>Points</span></div>`:""}${at?`<div><b>${o.assists}</b><span>Assists</span></div>`:""}<div><b>${o.potm}</b><span>Player of the match</span></div>${pot(n)?`<div><b>${pot(n)}</b><span>Player of the tournament</span></div>`:""}${(k=>k?`<div><b>${k}</b><span>Player of the month</span></div>`:"")(pomSeason(season).filter(x=>x.player===n).length)}</div>
+      <div class="stats">${tracked?`<div><b>${o.apps}</b><span>Games</span></div>`:""}${NOSC?"":`<div><b>${o.goals}</b><span>${SP.Goals}</span></div>`}${RUGBY&&!NOSC?`<div><b>${o.pts}</b><span>Points</span></div>`:""}${at?`<div><b>${o.assists}</b><span>Assists</span></div>`:""}<div><b>${o.potm}</b><span>Player of the match</span></div>${pot(n)?`<div><b>${pot(n)}</b><span>Player of the tournament</span></div>`:""}${(k=>k?`<div><b>${k}</b><span>Player of the month</span></div>`:"")(pomSeason(season).filter(x=>x.player===n).length)}</div>
       ${best?`<div class="hl">${SP.ball} Best game: ${played(best)[n]} ${played(best)[n]>1?SP.goals:SP.goal} v ${esc(best.opp)} (${nice(best.date)})</div>`:""}</div></div>
       ${mds.length?`<div class="bmd"><h3>${BOOK_LAYOUT==="stickers"?"Stick my medals here":"My medals"} <span class="hint">${mds.length} won this season</span></h3><div class="mdls">${mds.slice(0,many?15:16).map(x=>medalHtml(mdDef(x.id),{blank:BOOK_LAYOUT==="stickers"})).join("")}${many?`<div class="mdl more"><span class="disc"><i>+${mds.length-15}</i></span><b>more medals</b></div>`:""}</div></div>`:""}
       <div class="lines"><h3>My favourite moment this season</h3><i></i><i></i>${mds.length?"":"<i></i>"}</div>
@@ -3566,6 +3572,7 @@ sb.rpc("set_availability",{p_match:mid,p_player:n,p_status:v}).then(({error})=>{
     if(b.id==="lvKo"){LV.status="live";LV.half=1;LV.halfStart=now;onPitch().forEach(n=>clockOn(n,now));addEv({k:"ko",form:LV.form,line:LV.slots.slice()});liveSaveLocal();render();livePush()}
     if(b.dataset.lvgoal){if(RUGBY)rugbyScore("try",b.dataset.lvgoal);else liveGoal(b.dataset.lvgoal)}
     if(b.id==="lvNewAdd"){const i=$("#lvNewName");liveNewPlayer(i?i.value:"");return}
+    if(b.id==="lvUs"){LV.subSlot=null;LV.ask=null;LV.askKick=null;LV.askThem=false;if(RUGBY)rugbyScore("try","");else liveGoal("");return}
     if(b.id==="lvOther"){LV.askOther=!LV.askOther;LV.subSlot=null;LV.ask=null;LV.askKick=null;LV.askThem=false;render()}
     if(b.dataset.lvother!=null){const n=b.dataset.lvother;LV.askOther=false;if(!n){render()}else{if(!LV.squad.includes(n))LV.squad.push(n);if(RUGBY)rugbyScore("try",n);else liveGoal(n)}}
     if(b.dataset.lvcon!=null){if(b.dataset.lvcon)rugbyScore("con",b.dataset.lvcon);else{LV.ask=null;liveSaveLocal();render()}}
@@ -3583,10 +3590,10 @@ sb.rpc("set_availability",{p_match:mid,p_player:n,p_status:v}).then(({error})=>{
     if(b.id==="lvThem"&&RUGBY){LV.askThem=true;LV.ask=null;LV.askKick=null;render()}
     else if(b.id==="lvThem"){m.them=(+m.them||0)+1;addEv({k:"them"});liveSaveLocal();render();livePush({them:m.them})}
     if(b.id==="lvUndo"){const i=[...LV.events].reverse().findIndex(e=>["goal","them","sub","act","opp"].includes(e.k));if(i<0)return;const k=LV.events.length-1-i,e=LV.events[k];
-      if(e.k==="goal"&&RUGBY){if(e.t==="try"){const pl=Object.assign({},m.played);pl[e.n]=Math.max(0,(pl[e.n]||0)-1);m.played=pl}
+      if(e.k==="goal"&&RUGBY){if(e.t==="try"&&e.n){const pl=Object.assign({},m.played);pl[e.n]=Math.max(0,(pl[e.n]||0)-1);m.played=pl}
         if(KICK[e.t]&&e.n){const k=JSON.parse(JSON.stringify(m.kicks||{})),o=k[e.n]||{};o[e.t]=Math.max(0,(o[e.t]||0)-1);if(!o[e.t])delete o[e.t];if(Object.keys(o).length)k[e.n]=o;else delete k[e.n];m.kicks=k}
         m.us=Math.max(0,(+m.us||0)-(+e.p||0))}
-      else if(e.k==="goal"){const pl=Object.assign({},m.played);pl[e.n]=Math.max(0,(pl[e.n]||0)-1);m.played=pl;m.us=Math.max(0,(+m.us||0)-1);if(e.a){const a=Object.assign({},m.assists);a[e.a]=Math.max(0,(a[e.a]||0)-1);if(!a[e.a])delete a[e.a];m.assists=a}}
+      else if(e.k==="goal"){const pl=Object.assign({},m.played);if(e.n)pl[e.n]=Math.max(0,(pl[e.n]||0)-1);m.played=pl;m.us=Math.max(0,(+m.us||0)-1);if(e.a){const a=Object.assign({},m.assists);a[e.a]=Math.max(0,(a[e.a]||0)-1);if(!a[e.a])delete a[e.a];m.assists=a}}
       if(e.k==="them")m.them=Math.max(0,(+m.them||0)-(+e.p||1));
       if(e.k==="sub"){const s=LV.slots.indexOf(e.on);if(s>=0){LV.slots[s]=e.off;if(LV.status==="live"){clockOff(e.on,now);clockOn(e.off,now)}}}
       LV.events.splice(k,1);LV.ask=null;LV.askKick=null;LV.askThem=false;liveSaveLocal();render();livePush({played:m.played||{},us:m.us??0,them:m.them??0,assists:m.assists||{}})}
@@ -3723,10 +3730,10 @@ function playersView(){
   const rows=names.map(n=>({n,o:ps[n]||{apps:0,goals:0,assists:0,potm:0},pt:pottCount(n,ts),pm:pms.filter(x=>x.player===n).length})).sort((a,b)=>(RUGBY?(b.o.pts||0)-(a.o.pts||0):0)||b.o.goals-a.o.goals||b.o.apps-a.o.apps||a.n.localeCompare(b.n));
   const what=(compFilter?compFilter.toLowerCase()+" ":"")+(career?"career stats, all seasons":`stats, ${season}`);
   const tot=rows.reduce((a,{o})=>({g:a.g+o.goals,a:a.a+o.assists,p:a.p+(o.pts||0)}),{g:0,a:0,p:0});const showCs=rows.some(r=>r.o.gk);
-  if(noScores())return `<div class="btns" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Season or career"><button data-pscope="season" aria-pressed="${!career}">${esc(season)}</button><button data-pscope="career" aria-pressed="${career}">Career (all seasons)</button></div></div>
+  if(noGoals())return `<div class="btns" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Season or career"><button data-pscope="season" aria-pressed="${!career}">${esc(season)}</button><button data-pscope="career" aria-pressed="${career}">Career (all seasons)</button></div></div>
   ${CKEY()}
   <section class="card"><h2>${what[0].toUpperCase()+what.slice(1)}</h2>
-   <p class="hint" style="margin-bottom:10px">${(c=>`${c.length} game${c.length===1?"":"s"}`)(list.filter(counted))}. Scores and scorers aren't shown publicly for this age group.</p>
+   <p class="hint" style="margin-bottom:10px">${(c=>`${c.length} game${c.length===1?"":"s"}`)(list.filter(counted))}.${NOSC&&!noScores()?"":" Scores and scorers aren't shown publicly for this age group."}</p>
    <div class="scroll"><table class="lb"><thead><tr><th>Player</th>${tracked?"<th>Apps</th>":""}${showCs?"<th>Games in goal</th>":""}<th>PotM</th>${showPott?"<th>Player of tournament</th>":""}${showPom?"<th>Player of month</th>":""}</tr></thead><tbody>
    ${rows.sort((a,b)=>b.o.apps-a.o.apps||a.n.localeCompare(b.n)).map(({n,o,pt,pm})=>`<tr class="click" data-player="${esc(n)}"><td>${PHOTOS[n]?pface(n,"pthumb"):`<span class="num">${esc(numOf(n))||"·"}</span>`}${esc(n)}</td>${tracked?`<td>${o.apps}</td>`:""}${showCs?`<td>${o.gk||""}</td>`:""}<td>${o.potm}</td>${showPott?`<td>${pt||""}</td>`:""}${showPom?`<td>${pm||""}</td>`:""}</tr>`).join("")}
    </tbody></table></div><p class="hint" style="margin-top:10px">Tap a player to see ${PRN.p} record.</p></section>`;
@@ -3738,7 +3745,7 @@ function playersView(){
    ${rows.map(({n,o,pt,pm})=>`<tr class="click" data-player="${esc(n)}"><td>${PHOTOS[n]?pface(n,"pthumb"):`<span class="num">${esc(numOf(n))||"·"}</span>`}${esc(n)}</td>${tracked?`<td>${o.apps}</td>`:""}<td><b>${o.goals}</b></td>${RUGBY?`<td>${esc(kickText(o))||"–"}</td><td><b>${o.pts||0}</b></td>`:""}${at?`<td>${o.assists}</td>`:""}${showCs?`<td>${o.cs||(o.gk?0:"")}${o.gk?` <span class="hint">/${o.gk}</span>`:""}</td>`:""}<td>${o.potm}</td>${showPott?`<td>${pt||""}</td>`:""}${showPom?`<td>${pm||""}</td>`:""}${tracked?`<td>${o.ta?(o.tg/o.ta).toFixed(2):"–"}</td>`:""}</tr>`).join("")}
    </tbody></table></div><p class="hint" style="margin-top:10px">Tap a player to see ${PRN.p} record split by season and competition.</p></section>`;
 }
-function compSplit(n,list,ts){if(noScores())return compSplitNs(n,list,ts);
+function compSplit(n,list,ts){if(noGoals())return compSplitNs(n,list,ts);
   const rows=COMPS.map(c=>{const l=list.filter(m=>m.comp===c);const o=playerStats(l)[n]||{apps:0,goals:0,assists:0,potm:0};return {c,o,tracked:appsTracked(l),partial:appsTracked(l)&&l.filter(counted).some(m=>m.apps===false),pt:c==="Tournament"?pottCount(n,ts):0}}).filter(r=>r.o.apps||r.o.goals||r.o.assists||r.o.potm||r.o.gk||r.pt||r.o.pts);
   if(!rows.length)return `<p class="hint">Nothing recorded yet.</p>`;
   return `<div class="scroll"><table class="lb cs"><thead><tr><th></th><th>Apps</th><th>${SP.Goals}</th>${RUGBY?"<th>Points</th>":'<th data-s="Ast" title="Assists"><span>Assists</span></th><th data-s="CS" title="Clean sheets"><span>Clean sheets</span></th>'}<th>PotM</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="ctag c-${r.c.toLowerCase()}">${compName(r.c)}</span></td><td>${r.tracked?r.o.apps+(r.partial?"*":""):"–"}</td><td><b>${r.o.goals}</b></td>${RUGBY?`<td>${r.o.pts||0}</td>`:`<td>${r.o.assists}</td><td>${r.o.gk?r.o.cs:"–"}</td>`}<td>${r.o.potm}${r.pt?`<span class="hint pt" title="Player of the tournament">+${r.pt} 🏆</span>`:""}</td></tr>`).join("")}</tbody></table></div>${rows.some(r=>r.pt)?`<p class="hint">🏆 Player of the tournament awards.</p>`:""}${rows.some(r=>r.partial)?`<p class="hint">* Some of these games only recorded the scorers, so this counts the scorers and player of the match and may be missing other games she played.</p>`:""}`;
@@ -3785,7 +3792,7 @@ function playerDetail(n){
   const games=sortMatches(matches.filter(m=>counted(m)&&n in played(m)||m.potm===n||n in assistsOf(m)||n in kicksOf(m))).reverse();
   const tot=playerStats(matches)[n]||{apps:0,goals:0,potm:0};
   return `<div class="stack"><button class="btn ghost" data-back style="align-self:flex-start">← All players</button>
-  <section class="card"><div class="pcard">${PHOTOS[n]?`<div class="pphoto">${pface(n,"")}<span>${esc(numOf(n))||""}</span></div>`:`<div class="big">${esc(numOf(n))||"·"}</div>`}<div><h2 style="margin:0">${esc(n)}</h2><p class="hint">${noScores()?`${tot.apps||0} appearances · `:RUGBY?`${tot.goals} career tries · ${tot.pts||0} points · `:`${tot.goals} career goals · ${tot.assists||0} assists · `}${tot.potm} ${esc(TEAM.potm&&TEAM.potm.sponsor||"player of the match")} awards${(k=>k?` · ${k} player of the tournament`:"")(tournaments.filter(t=>t.potm===n).length)}${(k=>k?` · ${k} player of the month`:"")(pomOf(n).length)}</p>${canWrite?`<label class="bup btn ghost">${PHOTOS[n]?"Change photo":"Add photo"}<input type="file" accept="image/*" data-photo="${esc(n)}"></label> <span class="hint">Everyone can see player photos.</span>`:""}</div></div></section>
+  <section class="card"><div class="pcard">${PHOTOS[n]?`<div class="pphoto">${pface(n,"")}<span>${esc(numOf(n))||""}</span></div>`:`<div class="big">${esc(numOf(n))||"·"}</div>`}<div><h2 style="margin:0">${esc(n)}</h2><p class="hint">${noGoals()?`${tot.apps||0} appearances · `:RUGBY?`${tot.goals} career tries · ${tot.pts||0} points · `:`${tot.goals} career goals · ${tot.assists||0} assists · `}${tot.potm} ${esc(TEAM.potm&&TEAM.potm.sponsor||"player of the match")} awards${(k=>k?` · ${k} player of the tournament`:"")(tournaments.filter(t=>t.potm===n).length)}${(k=>k?` · ${k} player of the month`:"")(pomOf(n).length)}</p>${canWrite?`<label class="bup btn ghost">${PHOTOS[n]?"Change photo":"Add photo"}<input type="file" accept="image/*" data-photo="${esc(n)}"></label> <span class="hint">Everyone can see player photos.</span>`:""}</div></div></section>
   <button class="btn gold" data-story="${esc(n)}" style="align-self:flex-start">✨ ${esc(n)}'s ${esc(season)} season story</button>
   ${pcPlayerCard(n)}${ctPlayerCard(n)}
   ${(L=>L.length?`<section class="card"><h3>Player of the month</h3>${L.map(x=>`<div class="potm">${POM_IC} ${esc(pomLabel(x.month))}${x.note?` <span class="meta">· ${esc(x.note)}</span>`:""}</div>`).join("")}${canWrite?`<div class="mg edit-only" style="margin-top:8px">${L.map(x=>`<button class="mini" data-pomgfx="${esc(x.month)}">${esc(pomMonthName(x.month))} poster</button>`).join("")}</div>`:""}</section>`:"")(pomOf(n))}
@@ -3793,7 +3800,7 @@ function playerDetail(n){
   ${playerMedalCard(n)}
   ${rtPlayerCard(n)}${bdPlayerCard(n)}${kitPlayerCard(n)}<div class="csgrid"><section class="card"><h3>${esc(season)} by competition</h3>${compSplit(n,seasonMatches(),seasonTournaments())}</section>
   <section class="card"><h3>Career by competition</h3>${compSplit(n,matches.filter(m=>m.stage!=="placeholder"),tournaments)}</section></div>
-  ${noScores()?"":`<section class="card"><h3>By season</h3><table class="lb"><thead><tr><th>Season</th><th>Apps</th><th>${SP.Goals}</th>${RUGBY?"<th>Kicks</th><th>Points</th>":"<th>Assists</th><th>Clean sheets</th>"}<th>PotM</th></tr></thead><tbody>
+  ${noGoals()?"":`<section class="card"><h3>By season</h3><table class="lb"><thead><tr><th>Season</th><th>Apps</th><th>${SP.Goals}</th>${RUGBY?"<th>Kicks</th><th>Points</th>":"<th>Assists</th><th>Clean sheets</th>"}<th>PotM</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td>${r.s}</td><td>${r.tracked?r.o.apps+(r.partial?"*":""):"–"}</td><td>${r.o.goals}</td>${RUGBY?`<td>${esc(kickText(r.o))||"–"}</td><td>${r.o.pts||0}</td>`:`<td>${assistsTracked(r.s)?r.o.assists:"–"}</td><td>${r.o.gk?r.o.cs:"–"}</td>`}<td>${r.o.potm}</td></tr>`).join("")}</tbody></table>${rows.some(r=>r.partial)?`<p class="hint">* Some of these games only recorded the scorers, so this counts the scorers and player of the match and may be missing other games she played.</p>`:""}</section>`}
   <section class="card"><h3>Matches</h3><div class="list">${games.map(matchRow).join("")||`<p class="hint">No matches logged yet.</p>`}</div></section></div>`;
 }
@@ -3941,7 +3948,7 @@ function insSum(games,n){const mine=games.filter(m=>insIn(m,n)),ps=playerStats(g
     avail:asked.length?yes/asked.length:null,train:at&&at.sessions?(at.out[n]||0)/at.sessions:null,win:res?w/res:null}}
 function insCompare(games,names){if(!insCa||!names.includes(insCa))insCa=names[0];const a=insCa,b=insCb&&insCb!==a&&names.includes(insCb)?insCb:names.find(x=>x!==a);insCb=b;
   if(!b)return "";const A=insSum(games,a),B=insSum(games,b),useA=SP.assists&&assistsTracked(season);
-  const f1=v=>v==null?"–":v.toFixed(1),rows=[["Games played",o=>o.g,String],[SP.Goals,o=>o.goals,String],...(useA?[["Assists",o=>o.assists,String]]:[]),[POTM_IC+" "+POTM.charAt(0).toUpperCase()+POTM.slice(1),o=>o.potm,String],
+  const f1=v=>v==null?"–":v.toFixed(1),rows=[["Games played",o=>o.g,String],...(NOSC?[]:[[SP.Goals,o=>o.goals,String]]),...(useA?[["Assists",o=>o.assists,String]]:[]),[POTM_IC+" "+POTM.charAt(0).toUpperCase()+POTM.slice(1),o=>o.potm,String],
     ...(RT&&RT.length?[["Average rating",o=>o.rate,f1],["Last 3 ratings",o=>o.last,f1],["Best rating",o=>o.best,v=>v==null?"–":String(v)]]:[]),
     ["Share of each game",o=>o.share,insPct],["Said available",o=>o.avail,insPct],...(ATT?[["Training",o=>o.train,insPct]]:[]),["Games won when playing",o=>o.win,insPct]];
   const sel=(id,v)=>`<select id="${id}" aria-label="Pick a player">${names.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
@@ -3969,7 +3976,7 @@ function insSpread(ys,gap,lo,hi){const o=ys.map((y,i)=>({y,i})).sort((a,b)=>a.y-
   const over=o.length?o[o.length-1].y-hi:0;if(over>0)o.forEach(p=>p.y-=over);o.forEach(p=>p.y=Math.max(lo,p.y));const out=[];o.forEach(p=>out[p.i]=p.y);return out}
 // radar: each player's shape across the season, every spoke scaled to the best in the squad
 function insRadar(games,names,a,b){const useA=SP.assists&&assistsTracked(season),all=names.map(n=>insSum(games,n));
-  const ax=[["Games",o=>o.g],[SP.Goals,o=>o.goals],...(useA?[["Assists",o=>o.assists]]:[]),...(RT&&RT.length?[["Rating",o=>o.rate]]:[]),["Game time",o=>o.share],["Available",o=>o.avail],...(ATT?[["Training",o=>o.train]]:[])];
+  const ax=[["Games",o=>o.g],...(NOSC?[]:[[SP.Goals,o=>o.goals]]),...(useA?[["Assists",o=>o.assists]]:[]),...(RT&&RT.length?[["Rating",o=>o.rate]]:[]),["Game time",o=>o.share],["Available",o=>o.avail],...(ATT?[["Training",o=>o.train]]:[])];
   const mx=ax.map(([,f])=>Math.max(...all.map(f).map(v=>v||0))||1),A=insSum(games,a),B=insSum(games,b);
   const W=320,H=250,cx=W/2,cy=H/2+4,R=88,n=ax.length,pt=(i,r)=>[cx+r*Math.sin(2*Math.PI*i/n),cy-r*Math.cos(2*Math.PI*i/n)];
   const poly=o=>ax.map(([,f],i)=>pt(i,R*Math.min(1,(f(o)||0)/mx[i])).map(v=>v.toFixed(1)).join(",")).join(" ");
@@ -3981,7 +3988,7 @@ function insRadar(games,names,a,b){const useA=SP.assists&&assistsTracked(season)
     ${ax.map(([,f],i)=>[[A,"a"],[B,"b"]].map(([o,c])=>{const [x,y]=pt(i,R*Math.min(1,(f(o)||0)/mx[i]));return `<circle class="rdp ${c}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/>`}).join("")).join("")}
   </svg><div class="ins-leg"><span><i class="sw c1"></i>${esc(a)}</span><span><i class="sw c2"></i>${esc(b)}</span><span>The edge of each spoke is the best in the squad</span></div>`}
 // goals race: running total through the season for the top four scorers
-function insRace(games,names){const list=games.filter(m=>Object.values(played(m)).some(g=>+g>0)||result(m));if(list.length<2)return "";
+function insRace(games,names){if(NOSC)return "";const list=games.filter(m=>Object.values(played(m)).some(g=>+g>0)||result(m));if(list.length<2)return "";
   const tot={};names.forEach(n=>tot[n]=0);list.forEach(m=>Object.entries(played(m)).forEach(([n,g])=>{if(n in tot)tot[n]+=+g||0}));
   const top=Object.entries(tot).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([n])=>n);if(!top.length)return "";
   const run=top.map(n=>{let c=0;return list.map(m=>c+=+played(m)[n]||0)}),mx=Math.max(1,...run.map(r=>r[r.length-1]));
@@ -4062,10 +4069,10 @@ function insForm(games,names){const n=insPl,mine=games.filter(m=>insIn(m,n)),rat
   const sh=mine.map(m=>({m,s:insShare(m,n)})).filter(o=>o.s!=null);
   const share=sh.length?`<h3 style="margin-top:16px">How much of each game</h3><div class="ins-cols" role="img" aria-label="Share of each game ${esc(n)} played">${sh.map(o=>`<div title="${esc(`v ${o.m.opp}, ${insDate(o.m)}: ${insPct(o.s)} of the game`)}"><span class="tk"><i style="height:${Math.max(3,o.s*100)}%"></i></span><small>${esc(oppIni(o.m.opp))}</small></div>`).join("")}</div>`:"";
   return `<section class="card"><div class="ins-hd"><h3>Player form</h3><select id="insPl" aria-label="Pick a player">${names.map(x=>`<option${x===n?" selected":""}>${esc(x)}</option>`).join("")}</select></div>
-    <div class="kv ins-kv">${tile("Games",`${mine.length}/${games.length}`)}${tile(SP.Goals,ps.goals)}${SP.assists?tile("Assists",ps.assists):""}${tile(POTM_IC+" Awards",ps.potm)}${ra!=null?tile("Average rating",ra.toFixed(1),trend?`Last 3: ${last.toFixed(1)}, ${trend}`:""):""}</div>
+    <div class="kv ins-kv">${tile("Games",`${mine.length}/${games.length}`)}${NOSC?"":tile(SP.Goals,ps.goals)}${SP.assists?tile("Assists",ps.assists):""}${tile(POTM_IC+" Awards",ps.potm)}${ra!=null?tile("Average rating",ra.toFixed(1),trend?`Last 3: ${last.toFixed(1)}, ${trend}`:""):""}</div>
     <h3 style="margin-top:14px">Coach rating each game</h3>${chart}${share}</section>`}
 // who's involved in the goals: goals and assists stacked for each player
-function insInvolve(games,names){const ps=playerStats(games),useA=SP.assists&&assistsTracked(season);
+function insInvolve(games,names){if(NOSC)return "";const ps=playerStats(games),useA=SP.assists&&assistsTracked(season);
   const rows=names.map(n=>({n,g:(ps[n]||{}).goals||0,a:useA?(ps[n]||{}).assists||0:0})).filter(o=>o.g+o.a).sort((a,b)=>(b.g+b.a)-(a.g+a.a)||b.g-a.g);
   if(!rows.length)return `<section class="card"><h3>${useA?"Goal involvements":SP.Goals}</h3><p class="hint">No ${SP.goals} recorded yet this season.</p></section>`;
   const mx=Math.max(...rows.map(o=>o.g+o.a)),tot=rows.reduce((s,o)=>s+o.g,0);
@@ -4190,7 +4197,7 @@ function insTeam(games){const list=games.filter(result),U=RUGBY?"Points":SP.Goal
   const split=(lbl,f)=>{const s=teamStats(list.filter(f));return s.P?`<tr><td>${lbl}</td><td>${s.P}</td><td>${s.W}</td><td>${s.D}</td><td>${s.L}</td><td>${s.F}</td><td>${s.A}</td><td><b>${Math.round(s.W/s.P*100)}%</b></td></tr>`:""};
   const comps=[...new Set(list.map(m=>m.tournament_id?"Tournament":compName(m.comp||"")||"Other"))];
   const halfs=insHalves(list);
-  return `<section class="card"><h3>Every game</h3><div class="kv ins-kv">${tile("Played",t.P,`${t.W} won, ${t.D} drawn, ${t.L} lost`)}${tile(`${U} per game`,(t.F/t.P).toFixed(1),`${(t.A/t.P).toFixed(1)} against`)}${tile("Scored in",`${scoredIn}/${t.P}`,"games")}${SP.keeper?tile("Clean sheets",cs):""}${tile(`Different ${SP.goals==="goals"?"scorers":"try scorers"}`,scorers)}</div>${chart}</section>
+  return `<section class="card"><h3>Every game</h3><div class="kv ins-kv">${tile("Played",t.P,`${t.W} won, ${t.D} drawn, ${t.L} lost`)}${tile(`${U} per game`,(t.F/t.P).toFixed(1),`${(t.A/t.P).toFixed(1)} against`)}${tile("Scored in",`${scoredIn}/${t.P}`,"games")}${SP.keeper?tile("Clean sheets",cs):""}${NOSC?"":tile(`Different ${SP.goals==="goals"?"scorers":"try scorers"}`,scorers)}</div>${chart}</section>
   ${insFormCard(list)}<section class="card"><h3>Where we do best</h3><table class="lb"><thead><tr><th></th><th>P</th><th>W</th><th>D</th><th>L</th><th>F</th><th>A</th><th>Won</th></tr></thead><tbody>
     ${split("Home",m=>m.ha==="H"&&!m.tournament_id)}${split("Away",m=>m.ha==="A"&&!m.tournament_id)}${comps.length>1?comps.map(c=>split(esc(c),m=>(m.tournament_id?"Tournament":compName(m.comp||"")||"Other")===c)).join(""):""}</tbody></table></section>${insWith(list)}${insPairs(list)}${halfs}`}
 // first half v second half, only from games where the live clock was actually running (goals spread across the game)
@@ -4677,20 +4684,20 @@ function formView(){
     <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f-pp"${F.postponed?" checked":""} style="width:20px;height:20px"> Postponed (new date to be confirmed)</label>
     <div class="seg" role="group" aria-label="Home or away"><button type="button" data-ha="H" aria-pressed="${F.ha==="H"}">Home</button><button type="button" data-ha="A" aria-pressed="${F.ha==="A"}">Away</button><button type="button" data-ha="N" aria-pressed="${F.ha==="N"}">Neutral</button></div>
   </section>
-  <section class="card stack" style="gap:12px"><h3>Who played${RUGBY?" and scored":", scored and assisted"}</h3>
-    <p class="hint">${RUGBY?`Tick everyone who played, then tap + for each try (🏉)${KINDS.length?` and each kick they landed (${KINDS.map(t=>KICK[t][0].toLowerCase()+"s").join(", ")})`:""}.`:"Tick everyone who played, then tap + for each goal (⚽) and each assist (🅰️). Tap 🧤 for whoever went in goal (more than one is fine), then tick Clean sheet for each keeper who didn't concede."}</p>
+  <section class="card stack" style="gap:12px"><h3>Who played${NOSC?"":RUGBY?" and scored":", scored and assisted"}</h3>
+    <p class="hint">${NOSC?"Tick everyone who played. This team doesn't record who scored, so just put the final score in below.":RUGBY?`Tick everyone who played, then tap + for each try (🏉)${KINDS.length?` and each kick they landed (${KINDS.map(t=>KICK[t][0].toLowerCase()+"s").join(", ")})`:""}.`:"Tick everyone who played, then tap + for each goal (⚽) and each assist (🅰️). Tap 🧤 for whoever went in goal (more than one is fine), then tick Clean sheet for each keeper who didn't concede."}</p>
     <div class="pp">${roster.map(p=>{const on=p.name in F.played;const g=F.played[p.name]||0;return `<div class="pr${on?" on":""}">
       <label for="pl-${esc(p.id)}"><input type="checkbox" id="pl-${esc(p.id)}" data-play="${esc(p.name)}"${on?" checked":""}><span class="n">${esc(p.num??"")}</span><span>${esc(p.name)}</span></label>
-      <div class="step"><span class="ball" aria-hidden="true">${SP.ball}</span><button type="button" data-goal="-1" data-n="${esc(p.name)}" aria-label="One less ${SP.goal} for ${esc(p.name)}"${g?"":" disabled"}>−</button><output>${g}</output><button type="button" data-goal="1" data-n="${esc(p.name)}" aria-label="One more ${SP.goal} for ${esc(p.name)}">+</button></div>
-      ${RUGBY?KINDS.map(t=>{const k=(F.kicks[p.name]||{})[t]||0;return `<div class="step"><span class="ball" aria-hidden="true" title="${KICK[t][0]}s">🎯<small>${KICK[t][1]}</small></span><button type="button" data-kick="${t}" data-d="-1" data-n="${esc(p.name)}" aria-label="One less ${KICK[t][0].toLowerCase()} for ${esc(p.name)}"${k?"":" disabled"}>−</button><output>${k}</output><button type="button" data-kick="${t}" data-d="1" data-n="${esc(p.name)}" aria-label="One more ${KICK[t][0].toLowerCase()} for ${esc(p.name)}">+</button></div>`}).join(""):""}
+      ${NOSC?"":`<div class="step"><span class="ball" aria-hidden="true">${SP.ball}</span><button type="button" data-goal="-1" data-n="${esc(p.name)}" aria-label="One less ${SP.goal} for ${esc(p.name)}"${g?"":" disabled"}>−</button><output>${g}</output><button type="button" data-goal="1" data-n="${esc(p.name)}" aria-label="One more ${SP.goal} for ${esc(p.name)}">+</button></div>`}
+      ${RUGBY&&!NOSC?KINDS.map(t=>{const k=(F.kicks[p.name]||{})[t]||0;return `<div class="step"><span class="ball" aria-hidden="true" title="${KICK[t][0]}s">🎯<small>${KICK[t][1]}</small></span><button type="button" data-kick="${t}" data-d="-1" data-n="${esc(p.name)}" aria-label="One less ${KICK[t][0].toLowerCase()} for ${esc(p.name)}"${k?"":" disabled"}>−</button><output>${k}</output><button type="button" data-kick="${t}" data-d="1" data-n="${esc(p.name)}" aria-label="One more ${KICK[t][0].toLowerCase()} for ${esc(p.name)}">+</button></div>`}).join(""):""}
       ${SP.assists?`<div class="step"><span class="ball" aria-hidden="true">🅰️</span><button type="button" data-assist="-1" data-n="${esc(p.name)}" aria-label="One less assist for ${esc(p.name)}"${(F.assists[p.name]||0)?"":" disabled"}>−</button><output>${F.assists[p.name]||0}</output><button type="button" data-assist="1" data-n="${esc(p.name)}" aria-label="One more assist for ${esc(p.name)}">+</button></div>`:""}
       <div class="step"><span class="ball" aria-hidden="true" title="Halves played">⏱</span><button type="button" data-qtr="-1" data-n="${esc(p.name)}" aria-label="One less half for ${esc(p.name)}"${(F.halves[p.name]||0)?"":" disabled"}>−</button><output>${F.halves[p.name]||0}</output><button type="button" data-qtr="1" data-n="${esc(p.name)}" aria-label="One more half for ${esc(p.name)}"${(F.halves[p.name]||0)>=hMax()?" disabled":""}>+</button></div>
       ${SP.keeper?`<div class="kps"><button type="button" class="kp" data-kp="${esc(p.name)}" aria-pressed="${p.name in F.keepers}">🧤 In goal</button>${p.name in F.keepers?`<button type="button" class="kp cs" data-kcs="${esc(p.name)}" aria-pressed="${!!+F.keepers[p.name]}">Clean sheet</button>`:""}</div>`:""}</div>`}).join("")}</div>
     <p class="hint">${hMax()===1?"⏱ = played in the game, 0 or 1 (no half time in this one; optional, for fair playing time).":"⏱ = halves played, 0 to 2 (optional, for fair playing time)."}</p>
   </section>
   <section class="card stack" style="gap:12px"><h3>Final score</h3>
-    <div class="score"><label class="f">${esc(TEAM.name)}<input type="number" min="0" id="f-us" value="${esc(F.us)}" placeholder="${goalSum}"></label><span>–</span><label class="f">${esc(F.opp||"Them")}<input type="number" min="0" id="f-them" value="${esc(F.them)}"></label></div>
-    ${mism?`<p class="hint" style="color:var(--warnInk)">${RUGBY?`The tries and kicks add up to ${goalSum} points. Fine if there was a penalty try; add it in the notes.`:`The scorers add up to ${goalSum}. Fine if there was an own goal; add it in the notes.`}</p>`:""}
+    <div class="score"><label class="f">${esc(TEAM.name)}<input type="number" min="0" id="f-us" value="${esc(F.us)}" placeholder="${NOSC?"":goalSum}"></label><span>–</span><label class="f">${esc(F.opp||"Them")}<input type="number" min="0" id="f-them" value="${esc(F.them)}"></label></div>
+    ${mism&&!NOSC?`<p class="hint" style="color:var(--warnInk)">${RUGBY?`The tries and kicks add up to ${goalSum} points. Fine if there was a penalty try; add it in the notes.`:`The scorers add up to ${goalSum}. Fine if there was an own goal; add it in the notes.`}</p>`:""}
     <label class="f"${F.comp==="Tournament"?" hidden":""}>${esc(POTM.charAt(0).toUpperCase()+POTM.slice(1))}<select id="f-potm"><option value="">Not chosen yet</option>${(playedNames.length?playedNames:roster.map(p=>p.name)).map(n=>`<option${n===F.potm?" selected":""}>${esc(n)}</option>`).join("")}</select></label>${F.comp!=="Tournament"?potmNudge(playedNames):""}
     ${SP.keeper?`<div class="grid2"><label class="f">Keeper saves (optional)<input type="number" min="0" id="f-saves" value="${esc(F.saves??"")}"></label></div>`:""}
     <label class="f">Notes<textarea id="f-notes">${esc(F.notes)}</textarea></label>
@@ -4793,7 +4800,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="mdPreviewAi"||t.id==="mdReportAi"){const rep=t.id==="mdReportAi",m=matches.find(x=>x.id===mdMatch),ta=$(rep?"#mdReport":"#mdPreview");if(!m||!ta||!canWrite)return;
     if(ta.value.trim()&&!confirm(`Replace what's in the box with a suggested ${rep?"report":"preview"}?`))return;
     t.disabled=true;const was=t.textContent;t.textContent="Writing…";let txt=null,why="";
-    try{const {data,error}=await sb.functions.invoke("preview",{body:fnBody({match:m.id,kind:rep?"report":"preview",team:Object.assign({name:TEAM.name,ageGroup:TEAM.ageGroup,publicScores:TEAM.publicScores},RUGBY?{sport:SP.key}:{})})});if(!error&&data&&data.text)txt=data.text;else why=(data&&data.error)||""}catch(e){}
+    try{const {data,error}=await sb.functions.invoke("preview",{body:fnBody({match:m.id,kind:rep?"report":"preview",team:Object.assign({name:TEAM.name,ageGroup:TEAM.ageGroup,publicScores:TEAM.publicScores},NOSC?{noScorers:true}:{},RUGBY?{sport:SP.key}:{})})});if(!error&&data&&data.text)txt=data.text;else why=(data&&data.error)||""}catch(e){}
     t.disabled=false;t.textContent=was;
     if(txt)toast("Here's a suggestion. Check it and make it your own before saving.");else{txt=rep?draftReport(m):draftPreview(m);toast(why==="no_key"?"AI suggestions aren't switched on yet, so here's a simple draft from the stats.":"Couldn't get an AI suggestion, so here's a simple draft from the stats.")}
     ta.value=txt;ta.focus();return}
@@ -4910,7 +4917,7 @@ async function checkCoach(){
   canWrite=false;matches=pubMatches();
   if(me&&!isParent()){const {data}=await sb.from("coaches").select("email").eq("email",(me.email||"").toLowerCase()).maybeSingle();canWrite=!!data;if(!canWrite){await sb.auth.signOut();me=null;toast("That email isn't on the club's coach list.")}}
   if(!canWrite&&["new","edit","gfx","live","msg","pick","tnew","tedit","hnew","hedit","book","help","setup","ftimport","ssimport","ratings","insights","birthdays","kit","cphotos","drills","design","formation","splan","coaches"].includes(view))view="home";
-  if(canWrite&&TEAM.publicScores===false){matches=RAW.slice();if(PRACTICE)matches.push(PRACTICE)}
+  if(canWrite&&TEAM.publicScores===false){matches=RAW.map(maskScorers);if(PRACTICE)matches.push(PRACTICE)}
   if(canWrite)loadGfx();
   FAM=null;await loadParent();logActive();await loadMyDays();
   await loadTav();alSync();await loadFormations();
@@ -4990,7 +4997,7 @@ function lmCounts(list){const out={};(list||[]).forEach(m=>((m.live&&m.live.even
 const PC_TIERS={bronze:{a:"#E7B98A",b:"#9A6235",ink:"#2B1A0C",line:"#F6D7B5",name:"Bronze"},silver:{a:"#F1F4F6",b:"#9AA6AF",ink:"#1E262C",line:"#FFFFFF",name:"Silver"},gold:{a:"#FCE79A",b:"#C9962A",ink:"#2A1F05",line:"#FFF3C4",name:"Gold"},platinum:{a:"#E4EEF7",b:"#5F7A93",ink:"#0E1B28",line:"#FFFFFF",name:"Platinum"},star:{a:"#1C4A33",b:"#0B1F15",ink:"#F2C230",line:"#F2C230",name:"Star"}};
 function pcPos(n,list){const c={};list.forEach(m=>((m.live&&m.live.events)||[]).forEach(e=>{if(e.k!=="ko"||!Array.isArray(e.line))return;const i=e.line.indexOf(n);if(i<0)return;const F=FORMS[e.form];if(!F)return;const l=F&&F.label&&F.label[i];if(l)c[l]=(c[l]||0)+1}));
   return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||""}
-function pcData(n){const list=seasonMatches(),o=playerStats(list)[n]||{apps:0,goals:0,assists:0,potm:0,gk:0,cs:0},lm=lmCounts(list)[n]||{},sc=!noScores();
+function pcData(n){const list=seasonMatches(),o=playerStats(list)[n]||{apps:0,goals:0,assists:0,potm:0,gk:0,cs:0},lm=lmCounts(list)[n]||{},sc=!noGoals();
   const shown=new Set(mdShown().map(d=>d.id)),med=playerMedals(n).filter(x=>shown.has(x.id)).length,tpotm=seasonTournaments().filter(t=>t.potm===n).length;
   const S=[["GMS",o.apps||0]];
   if(RUGBY){if(sc)S.push(["TRY",o.goals||0],["PTS",o.pts||0]);S.push(["POT",(o.potm||0)+tpotm],["MED",med]);[["TKL",(lm.tackle||0)+(lm.save||0)],["BRK",lm.break||0],["TOV",lm.turnover||0],["CRY",lm.carry||0]].forEach(x=>S.length<6&&S.push(x))}
@@ -5059,7 +5066,7 @@ async function loadCertPrefs(){CTP=null;CT_ON=false;if(!sb)return;try{const {dat
 const ctLv=()=>Object.assign({},CT_DEF,CTP||{});
 const ctN=k=>(ctLv()[k]||[]).map(Number).filter(x=>x>0).sort((a,b)=>a-b);
 const ctTeam=()=>`${TEAM.name||""}${TEAM.ageShort||TEAM.ageGroup?` ${TEAM.ageShort||TEAM.ageGroup}`:""}`;
-function certsFor(n){const out=[],L=ctLv(),sc=!noScores(),games=sortMatches(matches.filter(m=>counted(m)&&!m.practice&&!isFixture(m)));let apps=0,goals=0,ast=0,cs=0;
+function certsFor(n){const out=[],L=ctLv(),sc=!noGoals(),games=sortMatches(matches.filter(m=>counted(m)&&!m.practice&&!isFixture(m)));let apps=0,goals=0,ast=0,cs=0;
   const add=(id,title,line,date)=>out.push({id,title,line,date:date||""}),cross=(was,now,lv)=>lv.filter(t=>t>was&&t<=now);
   games.forEach(m=>{const pl=played(m);const on=n in pl&&m.apps!==false||(m.apps===false&&(+pl[n]>0||m.potm===n));
     if(on){const was=apps;apps++;cross(was,apps,ctN("apps")).forEach(t=>add("apps"+t,t===1?"First game":`${t} games`,t===1?`for playing ${PRN.p} first game for ${ctTeam()}`:`for playing ${t} games for ${ctTeam()}`,m.date))}
@@ -5636,17 +5643,18 @@ async function szTeam(){await szFonts();const {c,x,W,H}=szCtx(),P=szPal(),sc=szS
     const b2=L+half+20;if(cs!=null){szLabel(x,P,"Clean sheets",b2+24,y+314);szT2(x,String(cs),b2+half/2,y+410,{px:92,c:P.acc,al:"center"})}
     else{szLabel(x,P,"Most in a game",b2+24,y+314);szT2(x,hi?String(hi.us):"–",b2+half/2,y+392,{px:64,c:P.acc,al:"center"});if(hi)szT2(x,`v ${hi.opp}`.toUpperCase(),b2+half/2,y+436,{px:18,c:P.sub,f:"b",w:800,al:"center",max:half-30})}
     // right: top scorer and every scorer
-    card(R0,y,CW,462);const sc2=Object.entries(ps).filter(([,o])=>o.goals>0).sort((a,b)=>b[1].goals-a[1].goals||a[0].localeCompare(b[0]));
-    szLabel(x,P,`Top ${RUGBY?"try scorer":"scorer"}`,R0+28,y+46);
+    card(R0,y,CW,462);// noScorers: the same card shows the player of the match awards instead of scorers
+    const sc2=(NOSC?Object.entries(ps).filter(([,o])=>o.potm>0).map(([n,o])=>[n,{goals:o.potm}]):Object.entries(ps).filter(([,o])=>o.goals>0)).sort((a,b)=>b[1].goals-a[1].goals||a[0].localeCompare(b[0]));
+    szLabel(x,P,NOSC?`Most ${POTM}`:`Top ${RUGBY?"try scorer":"scorer"}`,R0+28,y+46);
     if(sc2.length){const [tn,to]=sc2[0],joint=sc2.filter(([,o])=>o.goals===to.goals).map(([n])=>n);szShirt(x,R0+96,y+74,124,P,joint.length>1?"":numOf(tn));
-      szT2(x,(joint.length>1?joint.slice(0,3).join(" & "):tn).toUpperCase(),R0+184,y+130,{px:54,c:P.ink,max:CW-210});szT2(x,`${to.goals} ${to.goals===1?SP.goal:SP.goals}`.toUpperCase(),R0+186,y+178,{px:30,c:P.acc,f:"b",w:800,ls:1})}
-    else szT2(x,"No scorers yet",R0+28,y+140,{px:34,c:P.sub});
-    szT2(x,`ALL OUR ${SP.Goals.toUpperCase()==="GOALS"?"SCORERS":"TRY SCORERS"}`,R0+28,y+246,{px:18,c:P.sub,f:"b",w:800,ls:2});
+      szT2(x,(joint.length>1?joint.slice(0,3).join(" & "):tn).toUpperCase(),R0+184,y+130,{px:54,c:P.ink,max:CW-210});szT2(x,`${to.goals} ${NOSC?(to.goals===1?"award":"awards"):to.goals===1?SP.goal:SP.goals}`.toUpperCase(),R0+186,y+178,{px:30,c:P.acc,f:"b",w:800,ls:1})}
+    else szT2(x,NOSC?"None yet":"No scorers yet",R0+28,y+140,{px:34,c:P.sub});
+    szT2(x,NOSC?"EVERY AWARD":`ALL OUR ${SP.Goals.toUpperCase()==="GOALS"?"SCORERS":"TRY SCORERS"}`,R0+28,y+246,{px:18,c:P.sub,f:"b",w:800,ls:2});
     let yy=szWrap(x,sc2.map(([n,o])=>`${n} ${o.goals}`),R0+28,y+282,CW-56,34,{px:25,w:600,c:P.ink,sep:"  ·  "});
     const top=(k)=>Object.entries(ps).filter(([,o])=>(o[k]||0)>0).sort((a,b)=>b[1][k]-a[1][k])[0];
     const ta=SP.assists&&assistsTracked(season)&&top("assists"),tp=top("potm");
     if(ta)szT2(x,`MOST ASSISTS  ${ta[0].toUpperCase()} (${ta[1].assists})`,R0+28,Math.max(yy,y+392),{px:20,c:P.acc,f:"b",w:800,ls:1,max:CW-56});
-    if(tp)szT2(x,`MOST ${POTM.toUpperCase()}  ${tp[0].toUpperCase()} (${tp[1].potm})`,R0+28,y+430,{px:20,c:P.acc,f:"b",w:800,ls:1,max:CW-56})}
+    if(tp&&!NOSC)szT2(x,`MOST ${POTM.toUpperCase()}  ${tp[0].toUpperCase()} (${tp[1].potm})`,R0+28,y+430,{px:20,c:P.acc,f:"b",w:800,ls:1,max:CW-56})}
   else{// no scores: tournaments and awards
     card(L,y,CW,462);szLabel(x,P,"Tournaments",L+28,y+46);const ts=seasonTournaments().sort((a,b)=>(a.date||"").localeCompare(b.date||""));let yy=y+96;
     if(!ts.length)szT2(x,"None yet this season",L+28,yy,{px:26,c:P.sub,f:"b",w:600});
@@ -5697,7 +5705,7 @@ szRR(x,fx,fy,fw,fh,34);x.fillStyle=P.acc;x.fill();
   // stat tiles
   const tp=seasonTournaments().filter(t=>tSquad(t).includes(n)||tGames(t).some(m=>n in played(m))).length,pom=pomOf(n).filter(p=>seasonOf(p.month+"-15")===season).length,tr=szTrainDays().filter(d=>ATT[d].includes(n)).length;
   const shown=new Set(mdShown().filter(d=>sc||!d.sc).map(d=>d.id)),med=playerMedals(n,list).filter(m=>shown.has(m.id)).length;
-  const T=[[o.apps||0,"Games",1,1]];if(sc){T.push([o.goals||0,SP.Goals]);if(SP.assists&&assistsTracked(season))T.push([o.assists||0,"Assists"]);if(RUGBY)T.push([o.pts||0,"Points"]);if(SP.keeper&&o.gk)T.push([o.cs||0,"Clean sheets"])}
+  const T=[[o.apps||0,"Games",1,1]];if(sc){if(!NOSC)T.push([o.goals||0,SP.Goals]);if(SP.assists&&assistsTracked(season))T.push([o.assists||0,"Assists"]);if(RUGBY)T.push([o.pts||0,"Points"]);if(SP.keeper&&o.gk)T.push([o.cs||0,"Clean sheets"])}
   T.push([o.potm||0,POTM.length>22?"Player of the match":POTM],[pom,"Player of the month"],[tp,"Tournaments"],[tr,"Training sessions"],[med,"Medals"]);
   const TT=T.filter(t=>t[3]||t[0]>0).slice(0,8),per=TT.length<=5?Math.max(TT.length,1):TT.length===6?3:4,tw=(W-120-(per-1)*20)/per,rowsN=Math.ceil(TT.length/per);
   TT.forEach(([v,l,hi],i)=>{const r=Math.floor(i/per),cI=i%per;szTile(x,60+cI*(tw+20),770+r*146,tw,130,v,l,P,hi)});

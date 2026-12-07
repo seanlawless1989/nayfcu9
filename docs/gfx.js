@@ -15,6 +15,9 @@ const kickPts=()=>Object.values(S.kicks||{}).reduce((a,k)=>a+Object.keys(KSHORT)
 if(RG){const lab=(id,t)=>{const l=$(id)&&$(id).closest("label");if(l&&l.firstChild)l.firstChild.nodeValue=t};lab("usScore","Our points");lab("themScore","Their points");
   const gp=$("goalPick"),ap=$("astPick");if(gp){gp.previousElementSibling.textContent="Try scorers";if(gp.nextElementSibling)gp.nextElementSibling.textContent="Tap + for each try. Our score fills in from the tries and kicks on the match; change it if there was a penalty try."}
   if(ap){ap.hidden=true;ap.previousElementSibling.hidden=true}}
+// TEAM.noScorers: the score is kept but no scorers or assists are picked or printed
+const NOSC=TEAM.noScorers===true;if(NOSC){[["goalPick",1],["astPick",0]].forEach(([id,hint])=>{const g=$(id);if(!g)return;g.hidden=true;if(g.previousElementSibling)g.previousElementSibling.hidden=true;if(hint&&g.nextElementSibling&&g.nextElementSibling.matches("p.hint"))g.nextElementSibling.hidden=true})}
+const GOALS=()=>NOSC?{}:S.goals,ASTS=()=>NOSC?{}:(S.assists||{});
 const PP=/girl/i.test(TEAM.players||"")?"her":/boy|lad/i.test(TEAM.players||"")?"his":"their";
 document.getElementById("potmPhotoLabel").textContent="Upload "+PP+" photo with the award";
 // England Rugby asks for written parental consent before a named child is shown in a photo
@@ -323,9 +326,9 @@ function drawFT(){
   X.fillStyle=C.ink;X.textAlign="center";X.font=font(132,DISPLAY);X.fillText(score,540,900);
   X.font=font(26,BODY,800);const oppLine=(homeUs?"v ":"at ")+(S.opp||"");fit(oppLine,420,26,BODY,800);X.fillText(oppLine,540,945);
   // scorers under our crest
-  const sc=Object.entries(S.goals).filter(([n,g])=>g>0&&squad.some(p=>p.name===n));
+  const sc=Object.entries(GOALS()).filter(([n,g])=>g>0&&squad.some(p=>p.name===n));
   const sx=homeUs?left.x+left.w/2:right.x+right.w/2;
-  const as=RG?[]:Object.entries(S.assists||{}).filter(([n,a])=>a>0&&squad.some(p=>p.name===n));
+  const as=RG?[]:Object.entries(ASTS()).filter(([n,a])=>a>0&&squad.some(p=>p.name===n));
   const lines=sc.map(([n,g])=>({t:n.toUpperCase()+(g>1?` X${g}`:""),a:false}));
   if(RG){const kk=Object.entries(S.kicks||{}).filter(([,k])=>kickStr(k));if(kk.length)lines.push({t:"KICKS: "+kk.map(([n,k])=>n.toUpperCase()+" "+Object.keys(KSHORT).filter(t=>+k[t]>0).map(t=>k[t]+KSHORT[t][0]).join(" ")).join(", "),a:true})}
   if(as.length)lines.push({t:"ASSISTS: "+as.map(([n,a])=>n.toUpperCase()+(a>1?` X${a}`:"")).join(", "),a:true});
@@ -446,9 +449,9 @@ function caption(){
     t=`${BALL} ${String(TEAM.ageGroup||"").toUpperCase().replace(/S$/,"s")} SQUAD ANNOUNCEMENT ${BALL}\n\nHere's our squad for ${S.tour?`the ${opp}${d?`, ${d}`:""}`:`${d||"this weekend"}${S.ha==="A"?" away at":" at home to"} ${opp}`}${S.ko?`, ${S.ko} kick-off`:""}${S.venue?` at ${S.venue}`:""}.\n\n${names.map(n=>`${n} (${playerNum(n)})${n===S.captain?" ©":""}`).join("\n")}${(h=>h&&h.length?`\n\nLast time we played them: ${h[0].us>h[0].them?"won":h[0].us==h[0].them?"drew":"lost"} ${h[0].us}-${h[0].them}.`:"")(window.H2H&&window.H2H(S.opp))}\n\nCome on ${TEAM.players||"team"}! ${TEAM.cheer||""}${sp}\n\n${TEAM.hashtags||""}`;
   } else if(S.mode==="ft"){
     const us=S.us??"?",them=S.them??"?";const res=+us>+them?"WIN":(+us===+them?"DRAW":"DEFEAT");
-    const sc=Object.entries(S.goals).filter(([n,g])=>g>0).map(([n,g])=>`${BALL} ${n}${g>1?` x${g}`:""}`).join("\n");
+    const sc=Object.entries(GOALS()).filter(([n,g])=>g>0).map(([n,g])=>`${BALL} ${n}${g>1?` x${g}`:""}`).join("\n");
     const opener=res==="WIN"?"What a performance! 🎉":(res==="DRAW"?"Honours even today.":"Not our day, but so proud of the effort. 💪");
-    const asl=RG?"":Object.entries(S.assists||{}).filter(([n,a])=>a>0).map(([n,a])=>`🅰️ ${n}${a>1?` x${a}`:""}`).join("\n");
+    const asl=RG?"":Object.entries(ASTS()).filter(([n,a])=>a>0).map(([n,a])=>`🅰️ ${n}${a>1?` x${a}`:""}`).join("\n");
     const kl=RG?Object.entries(S.kicks||{}).filter(([,k])=>kickStr(k)).map(([n,k])=>`🎯 ${n} (${kickStr(k)})`).join("\n"):"";
     t=`FULL TIME: ${TEAM.name} ${us} - ${them} ${opp}\n\n${opener}\n\n${sc?`${RG?"Our try scorers":"Our scorers"}:\n${sc}\n\n`:""}${kl?`Kicks:\n${kl}\n\n`:""}${asl?`Assists:\n${asl}\n\n`:""}${S.ftPotm?`${(TEAM.potm&&TEAM.potm.icon)||"🏆"} ${(TEAM.potm&&TEAM.potm.sponsor?TEAM.potm.sponsor+" ":"")}Player of the Match: ${S.ftPotm}\n\n`:""}${sp.trim()}\n\n${TEAM.hashtags||""}`;
   } else if(S.mode==="month"){
