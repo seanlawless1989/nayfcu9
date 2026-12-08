@@ -3850,6 +3850,8 @@ const fyWeek=()=>Math.floor((Date.now()/864e5+3)/7);
 const fyChallenge=()=>FY_CH[fyWeek()%FY_CH.length];
 let FY={key:null,looks:{},db:null,tr:{},busy:false},fyKid=null,fyTab="locker",fyPart="skin",fyCat="all",fyDraft=null,fyQ=[];
 const fyItem=id=>FY_ITEMS.find(x=>x.id===id);
+// a family's own children; for a coach who is also a parent, the child they picked as their own (Fixtures or Training)
+const fyMine=()=>canWrite?(coachKid()?[coachKid()]:[]):myKids();
 const fyCan=n=>!!n&&(canWrite||myKids().includes(n)||(!!window.DEMO&&players.some(p=>p.name===n)));
 function fyDefault(n){const h=[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0);
   return {skin:h%FY_SKIN.length,hc:(h>>1)%FY_HAIR.length,style:FY_STYLES[h%FY_STYLES.length][0],kit:Object.keys(TEAM.kits||{home:1})[0]||"home",num:String(numOf(n)||""),
@@ -3954,7 +3956,7 @@ function fyPlayerCard(n){if(!fyCan(n))return "";fyLoad();const look=fyLook(n),e=
     <div class="eyebrow">${esc(n)}'s footballer</div><b class="fyttl">${look.made?`${e.length} of ${FY_ITEMS.length} locker items`:"Make your footballer"}</b>
     <p class="hint">${look.made?`${P.list.length} team pin${P.list.length===1?"":"s"} collected. `:""}Only ${esc(n)}'s family and the coaches can see this.</p>
     <div class="btns">${look.made?`<button class="mini" data-fy="open|${esc(n)}|locker">🎒 Locker</button><button class="mini" data-fy="open|${esc(n)}|make">✏️ Change</button>`:`<button class="btn gold" data-fy="open|${esc(n)}|make">✏️ Make ${esc(n)}'s footballer</button>`}<button class="mini" data-fy="open|${esc(n)}|pins">📍 Team pins</button></div></div></section>`}
-function fyHomeCard(){if(canWrite)return "";const kids=myKids();if(!kids.length)return "";fyLoad();
+function fyHomeCard(){const kids=fyMine();if(!kids.length)return "";fyLoad();
   return kids.map(n=>{const look=fyLook(n),P=fyPinsOf(n);return `<section class="card fycard fyhome"><div class="fystage sm" data-fy="open|${esc(n)}|locker">${fyAvatar(look)}</div><div class="fycard-b">
     <div class="eyebrow">${esc(n)}'s footballer</div><b class="fyttl">${look.made?`${fyEarned(n).length} of ${FY_ITEMS.length} locker items · ${P.list.length} pin${P.list.length===1?"":"s"}`:`Make ${esc(n)}'s own footballer`}</b>
     <p class="hint">${look.made?`This week's challenge: ${esc(fyChallenge())}`:"Pick hair, skin and kit, then earn boots, gloves and celebrations by turning up."}</p>
@@ -4000,7 +4002,7 @@ function fyPinsView(n){const P=fyPinsOf(n);
 async function fySave(n,look){FY.looks[n]=look;try{localStorage.setItem(SK+".fy."+n,JSON.stringify(look))}catch(e){}
   if(sb&&FY.db!==false&&!window.DEMO_NO_DB){try{const {error}=await sb.from("player_avatar").upsert({player:n,look,updated:new Date().toISOString()},{onConflict:"player"});if(error)FY.db=false}catch(e){}}}
 // ---- pop-ups: a new locker item or a new pin for a signed-in family's own child ----
-function fyCheck(){if(canWrite||document.querySelector(".fypop"))return;const kids=myKids();if(!kids.length)return;fyLoad();if(FY.busy)return;
+function fyCheck(){if(document.querySelector(".fypop"))return;const kids=fyMine();if(!kids.length)return;fyLoad();if(FY.busy)return;
   kids.forEach(n=>{const now=[...fyEarned(n).filter(x=>x.need).map(x=>"i:"+x.id),...fyPinsOf(n).list.map(o=>"p:"+o.key)],k=SK+".fyseen."+n;let seen=null;try{seen=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
     if(!seen){try{localStorage.setItem(k,JSON.stringify(now))}catch(e){}return}
     now.filter(x=>!seen.includes(x)).forEach(x=>{if(!fyQ.some(q=>q.n===n&&q.x===x))fyQ.push({n,x})})});
