@@ -262,7 +262,7 @@ function homeMenu(){const tile=([v,ic,t,d],c)=>{if(v==="training"&&TR)d=`Every $
   if(openPolls.length||canWrite)HOME_ITEMS.some(x=>x[0]==="votes")||HOME_ITEMS.splice(4,0,["votes","🗳️","Votes",`${RUGBY?"Try":"Goal"} of the month and more`]);
   const fi=HOME_ITEMS.findIndex(x=>x[0]==="fund");if(fLive()){const t=["fund","💷","Fundraiser","Get your name on our pitch"];if(fi<0)HOME_ITEMS.splice(1,0,t)}else if(fi>=0)HOME_ITEMS.splice(fi,1);
   const vt=HOME_ITEMS.find(x=>x[0]==="votes");if(vt)vt[3]=openPolls.length?`${openPolls.length} vote${openPolls.length>1?"s":""} open now`:`${RUGBY?"Try":"Goal"} of the month and more`;
-  return `<h2 class="sect">What's on the site</h2><div class="hm-tiles">${HOME_ITEMS.filter(x=>(x[0]!=="app"||!alStandalone())&&(x[0]!=="gallery"||(PHOTOS_ON&&GAL_DB))&&(x[0]!=="parents"||(PL_ON&&!canWrite))).map(x=>tile(x,"")).join("")}${canWrite?(hasSetup()?[...HOME_COACH,["setup","🛠️","Team setup","Name, colours, squad and coaches"]]:HOME_COACH).filter(x=>crCan(x[0])&&(x[0]!=="share"||!window.DEMO)).map(x=>tile(x," coach")).join(""):""}</div>${galWaiting().length?`<section class="card" style="margin-top:12px"><b>⚑ ${galWaiting().length} photo${galWaiting().length>1?"s":""} to look at.</b> A family asked for ${galWaiting().length>1?"them":"it"} to come down. <button class="mini" data-view="gallery">Check now</button></section>`:""}${pics.length?`<h2 class="sect">Latest photos</h2>${albums(4)}<div class="btns" style="margin-top:10px"><button class="btn ghost" data-view="gallery">All photos (${pics.length})</button></div>`:""}`}
+  return `<h2 class="sect">What's on the site</h2><div class="hm-tiles">${HOME_ITEMS.filter(x=>(x[0]!=="app"||!alStandalone())&&(x[0]!=="gallery"||(PHOTOS_ON&&GAL_DB))&&(x[0]!=="parents"||(PL_ON&&!canWrite))).map(x=>tile(x,"")).join("")}${fyTiles()}${canWrite?(hasSetup()?[...HOME_COACH,["setup","🛠️","Team setup","Name, colours, squad and coaches"]]:HOME_COACH).filter(x=>crCan(x[0])&&(x[0]!=="share"||!window.DEMO)).map(x=>tile(x," coach")).join(""):""}</div>${galWaiting().length?`<section class="card" style="margin-top:12px"><b>⚑ ${galWaiting().length} photo${galWaiting().length>1?"s":""} to look at.</b> A family asked for ${galWaiting().length>1?"them":"it"} to come down. <button class="mini" data-view="gallery">Check now</button></section>`:""}${pics.length?`<h2 class="sect">Latest photos</h2>${albums(4)}<div class="btns" style="margin-top:10px"><button class="btn ghost" data-view="gallery">All photos (${pics.length})</button></div>`:""}`}
 function homeView(){if(noScores())return homeNoScores();
   const list=seasonMatches(),t=teamStats(list),ps=playerStats(list);
   const done=list.filter(result);const last=done.slice(-6);
@@ -3956,8 +3956,14 @@ function fyPlayerCard(n){if(!fyCan(n))return "";fyLoad();const look=fyLook(n),e=
     <div class="eyebrow">${esc(n)}'s footballer</div><b class="fyttl">${look.made?`${e.length} of ${FY_ITEMS.length} locker items`:"Make your footballer"}</b>
     <p class="hint">${look.made?`${P.list.length} team pin${P.list.length===1?"":"s"} collected. `:""}Only ${esc(n)}'s family and the coaches can see this.</p>
     <div class="btns">${look.made?`<button class="mini" data-fy="open|${esc(n)}|locker">🎒 Locker</button><button class="mini" data-fy="open|${esc(n)}|make">✏️ Change</button>`:`<button class="btn gold" data-fy="open|${esc(n)}|make">✏️ Make ${esc(n)}'s footballer</button>`}<button class="mini" data-fy="open|${esc(n)}|pins">📍 Team pins</button></div></div></section>`}
-function fyHomeCard(){const kids=fyMine();if(!kids.length)return "";fyLoad();
-  return kids.map(n=>{const look=fyLook(n),P=fyPinsOf(n);return `<section class="card fycard fyhome"><div class="fystage sm" data-fy="open|${esc(n)}|locker">${fyAvatar(look)}</div><div class="fycard-b">
+// Home shows the card once per child (the first visit after it arrives, or until the ✕ is tapped); after that the
+// footballer lives in the "What's on the site" menu as a tile (fyTiles).
+const FY_SHOWN=new Set();
+const fyHidden=n=>{try{return localStorage.getItem(SK+".fyhome."+n)==="1"}catch(e){return false}};
+function fyTiles(){return fyMine().map(n=>`<button class="hm-tile" data-fy="open|${esc(n)}|${fyLook(n).made?"locker":"make"}"><span class="ic">⚽</span><b>${esc(n)}'s footballer</b><span>Locker, challenges and team pins</span></button>`).join("")}
+function fyHomeCard(){const kids=fyMine().filter(n=>FY_SHOWN.has(n)||!fyHidden(n));if(!kids.length)return "";fyLoad();
+  kids.forEach(n=>{if(!FY_SHOWN.has(n)){FY_SHOWN.add(n);try{localStorage.setItem(SK+".fyhome."+n,"1")}catch(e){}}});
+  return kids.map(n=>{const look=fyLook(n),P=fyPinsOf(n);return `<section class="card fycard fyhome"><button class="fyx" data-fy="hide|${esc(n)}" aria-label="Hide this card" title="Hide (it stays in the menu below)">✕</button><div class="fystage sm" data-fy="open|${esc(n)}|locker">${fyAvatar(look)}</div><div class="fycard-b">
     <div class="eyebrow">${esc(n)}'s footballer</div><b class="fyttl">${look.made?`${fyEarned(n).length} of ${FY_ITEMS.length} locker items · ${P.list.length} pin${P.list.length===1?"":"s"}`:`Make ${esc(n)}'s own footballer`}</b>
     <p class="hint">${look.made?`This week's challenge: ${esc(fyChallenge())}`:"Pick hair, skin and kit, then earn boots, gloves and celebrations by turning up."}</p>
     <div class="btns">${look.made?`<button class="mini" data-fy="open|${esc(n)}|locker">🎒 Locker</button><button class="mini" data-fy="open|${esc(n)}|pins">📍 Team pins</button>`:`<button class="btn gold" data-fy="open|${esc(n)}|make">✏️ Start</button>`}</div></div></section>`}).join("")}
@@ -4033,6 +4039,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-fy]"
   if(a==="put"){const it=fyItem(y),look=fyLook(x);if(it){look[it.slot]=it.id;await fySave(x,look)}fyClosePop();if(view==="footy"||view==="players"||view==="home")render();return}
   if(a==="pinsee"){fyClosePop();fyKid=x;fyTab="pins";setView("footy");return}
   if(a==="close"){fyClosePop();return}
+  if(a==="hide"){FY_SHOWN.delete(x);try{localStorage.setItem(SK+".fyhome."+x,"1")}catch(err){}toast(`${x}'s footballer is in the menu on Home now.`);render();return}
 },true);
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="fyNum"&&fyDraft){fyDraft.look.num=e.target.value.replace(/\D/g,"").slice(0,2);const st=document.querySelector(".fystage");if(st)st.innerHTML=fyAvatar(fyDraft.look)}});
 

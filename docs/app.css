@@ -1055,3 +1055,4 @@ a.maplink{color:var(--club);font-weight:700;text-decoration:none}a.maplink:hover
 @keyframes fybounce{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.fyrays,.fyburst svg{animation:none}}
 .fypop-in .btn.ghost{color:#fff;border-color:rgba(255,255,255,.45);background:transparent}
+.fyhome{position:relative}.fyx{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:8px;cursor:pointer;border-radius:8px}.fyx:hover{background:var(--field)}
