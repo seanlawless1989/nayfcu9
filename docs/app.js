@@ -170,7 +170,7 @@ function render(){
   if(PRACTICE&&view!=="live"&&view!=="tl"){matches=matches.filter(m=>!m.practice);PRACTICE=null;if(LV&&LV.id==="practice")LV=null}
   if(setupPending()&&!canWrite&&view!=="login"){main.innerHTML=settingUpView();document.body.classList.toggle("ro",true);return}
   renderTicker();
-  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+abBanner()+bdHomeCard()+myBadgeStrip()+ntHomeCard()+evHomeCard()+homeView();
+  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+abBanner()+bdHomeCard()+myBadgeStrip()+fyHomeCard()+ntHomeCard()+evHomeCard()+homeView();
   else if(view==="setup")main.innerHTML=setupView();
   else if(view==="sponsors")main.innerHTML=sponsorsView();
   else if(view==="fund")main.innerHTML=fundView();
@@ -219,6 +219,7 @@ function render(){
   else if(view==="help")main.innerHTML=helpView();
   else if(view==="book")main.innerHTML=bookView();
   else if(view==="medals")main.innerHTML=medalsView();
+  else if(view==="footy")main.innerHTML=fyView();
   else if(view==="tnew"||view==="tedit")main.innerHTML=tFormView();
   else if(view==="hnew"||view==="hedit")main.innerHTML=hFormView();
   else if(view==="players")main.innerHTML=playerView?playerDetail(playerView):playersView()+staffShow();
@@ -226,7 +227,7 @@ function render(){
   else if(view==="opps")main.innerHTML=oppView?oppDetail(oppView):oppsView();
   else if(view==="new"||view==="edit")main.innerHTML=formView();
   document.body.classList.toggle("ro",!canWrite);
-  if(me)medalCheck();
+  if(me)medalCheck();if(me)fyCheck();
   paintCards();if(view==="poster")szPaint();
 }
 
@@ -3797,13 +3798,241 @@ function playerDetail(n){
   ${pcPlayerCard(n)}${ctPlayerCard(n)}
   ${(L=>L.length?`<section class="card"><h3>Player of the month</h3>${L.map(x=>`<div class="potm">${POM_IC} ${esc(pomLabel(x.month))}${x.note?` <span class="meta">· ${esc(x.note)}</span>`:""}</div>`).join("")}${canWrite?`<div class="mg edit-only" style="margin-top:8px">${L.map(x=>`<button class="mini" data-pomgfx="${esc(x.month)}">${esc(pomMonthName(x.month))} poster</button>`).join("")}</div>`:""}</section>`:"")(pomOf(n))}
   ${(ms=>ms.length?`<section class="card"><h3>Milestones</h3>${ms.map(msRow).join("")}</section>`:"")(milestones().filter(x=>x.n===n))}
-  ${playerMedalCard(n)}
+  ${fyPlayerCard(n)}${playerMedalCard(n)}
   ${rtPlayerCard(n)}${bdPlayerCard(n)}${kitPlayerCard(n)}<div class="csgrid"><section class="card"><h3>${esc(season)} by competition</h3>${compSplit(n,seasonMatches(),seasonTournaments())}</section>
   <section class="card"><h3>Career by competition</h3>${compSplit(n,matches.filter(m=>m.stage!=="placeholder"),tournaments)}</section></div>
   ${noGoals()?"":`<section class="card"><h3>By season</h3><table class="lb"><thead><tr><th>Season</th><th>Apps</th><th>${SP.Goals}</th>${RUGBY?"<th>Kicks</th><th>Points</th>":"<th>Assists</th><th>Clean sheets</th>"}<th>PotM</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td>${r.s}</td><td>${r.tracked?r.o.apps+(r.partial?"*":""):"–"}</td><td>${r.o.goals}</td>${RUGBY?`<td>${esc(kickText(r.o))||"–"}</td><td>${r.o.pts||0}</td>`:`<td>${assistsTracked(r.s)?r.o.assists:"–"}</td><td>${r.o.gk?r.o.cs:"–"}</td>`}<td>${r.o.potm}</td></tr>`).join("")}</tbody></table>${rows.some(r=>r.partial)?`<p class="hint">* Some of these games only recorded the scorers, so this counts the scorers and player of the match and may be missing other games she played.</p>`:""}</section>`}
   <section class="card"><h3>Matches</h3><div class="list">${games.map(matchRow).join("")||`<p class="hint">No matches logged yet.</p>`}</div></section></div>`;
 }
+
+// ---------- footballers and team pins (8 Dec 2026): collectables for the children, beside medals and player cards ----------
+// Each child designs a cartoon footballer (never a photo) and earns locker items (boots, headbands, keeper gloves, the
+// captain's armband, celebrations) by turning up: games played, training sessions attended and a weekly at-home
+// challenge the family ticks off. Never from goals, so every child can earn every item and nobody is ranked.
+// Team pins: one pin for every club a child has played, drawn from made-up colours and the club's initials (never a
+// real club badge, so no club's permission is needed). No scores are shown.
+// Who sees them: only the child's own family (a phone signed in with the family code) and the team's coaches.
+// Stored in public.player_avatar (supabase/51_footballers.sql: coaches and the child's own family only) and on this
+// phone. Training counts come from my_training_attendance() (a family's own children only). Before the SQL is run
+// everything still works, kept on this phone.
+const FY_SKIN=["#F9D7BF","#EEC1A0","#D9A27A","#B97A52","#8D5A3B","#5E3B26"];
+const FY_HAIR=["#1E1A17","#3B2618","#6B4226","#A0522D","#D9A441","#C2562B"];
+const FY_STYLES=[["short","Short"],["pony","Ponytail"],["bun","Bun"],["long","Long"],["braids","Braids"],["curly","Curly"],["buzz","Very short"]];
+// [id, slot, name, how it's won, [stat, how many] or null for everyone, value]
+const FY_ITEMS=[
+  ["b-black","boots","Black boots","Everyone starts with these",null,"#26232B"],
+  ["b-blue","boots","Blue boots","Play 3 games",["g",3],"#3D8BFD"],
+  ["b-red","boots","Red boots","Play 3 games in a row",["run",3],"#E53935"],
+  ["b-pink","boots","Pink boots","Do 4 weekly challenges",["ch",4],"#FF5C8A"],
+  ["b-gold","boots","Gold boots","Come to 10 training sessions",["tr",10],"#F2C230"],
+  ["b-silver","boots","Silver boots","Play 25 games",["g",25],"#C0C6D4"],
+  ["h-pink","head","Pink headband","Play your first game",["g",1],"#FF5C8A"],
+  ["h-blue","head","Blue headband","Come to 5 training sessions",["tr",5],"#3D8BFD"],
+  ["h-gold","head","Gold headband","Win "+POTM,["potm",1],"#F2C230"],
+  ["g-keeper","hands","Keeper gloves","Play 5 games",["g",5],"#FF7A1A"],
+  ["a-capt","arm","Captain's armband","Play 15 games",["g",15],"#F2C230"],
+  ["c-stand","celeb","Standing proud","Everyone starts with this",null,"stand"],
+  ["c-up","celeb","Arms up","Do your first weekly challenge",["ch",1],"up"],
+  ["c-robot","celeb","The robot","Do 2 weekly challenges",["ch",2],"robot"],
+  ["c-plane","celeb","The aeroplane","Play 10 games",["g",10],"plane"],
+  ["c-flex","celeb","Muscles","Come to 20 training sessions",["tr",20],"flex"]
+].map(([id,slot,name,how,need,val])=>({id,slot,name,how,need,val}));
+const FY_SLOTS=[["all","All"],["boots","Boots"],["kit","Kit bits"],["celeb","Celebrations"]];
+const FY_CH=RUGBY?["Make 30 passes to someone at home, both ways","Catch a high ball 10 times without dropping it","Practise 20 spin passes with your weaker hand",
+  "Side-step round 5 shoes in the garden or park","Teach someone at home a skill you learned at training","Do 10 pop passes off the ground",
+  "Run, stop, turn: 5 shuttle runs between two jumpers","Help tidy the kit bag or the cones after training"]
+ :["Do 10 keepy-uppies (or as many as you can, then beat it)","Dribble the ball round 5 shoes in the garden or park","Kick the ball against a wall 50 times, using both feet",
+  "Practise with your weaker foot for 10 minutes","Teach someone at home a skill you learned at training","Head the ball back to someone 10 times",
+  "Do 20 toe taps on top of the ball","Try a new trick: a step-over, a drag-back or a Cruyff turn","Pass to someone 30 times without it stopping",
+  "Stop the ball dead with the sole of your foot 20 times","Run, stop, turn: 5 shuttle runs between two jumpers","Help tidy the kit bag or the cones after training"];
+const fyWeek=()=>Math.floor((Date.now()/864e5+3)/7);
+const fyChallenge=()=>FY_CH[fyWeek()%FY_CH.length];
+let FY={key:null,looks:{},db:null,tr:{},busy:false},fyKid=null,fyTab="locker",fyPart="skin",fyCat="all",fyDraft=null,fyQ=[];
+const fyItem=id=>FY_ITEMS.find(x=>x.id===id);
+const fyCan=n=>!!n&&(canWrite||myKids().includes(n)||(!!window.DEMO&&players.some(p=>p.name===n)));
+function fyDefault(n){const h=[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0);
+  return {skin:h%FY_SKIN.length,hc:(h>>1)%FY_HAIR.length,style:FY_STYLES[h%FY_STYLES.length][0],kit:Object.keys(TEAM.kits||{home:1})[0]||"home",num:String(numOf(n)||""),
+    boots:"b-black",head:"",hands:"",arm:"",celeb:"c-stand",ch:[],made:false}}
+const fyLook=n=>Object.assign(fyDefault(n),FY.looks[n]||{});
+// ---- loading: looks from the database (or this phone), and training counts ----
+function fyLoad(){const kids=canWrite?[]:myKids(),key=`${me?me.id:""}|${canWrite}|${kids.join(",")}`;if(FY.key===key||FY.busy)return;FY.key=key;FY.busy=true;
+  players.forEach(p=>{try{const v=localStorage.getItem(SK+".fy."+p.name);if(v&&!FY.looks[p.name])FY.looks[p.name]=JSON.parse(v)}catch(e){}});
+  (async()=>{try{if(sb&&(canWrite||kids.length)){
+      const {data,error}=await sb.from("player_avatar").select("player,look");FY.db=!error;if(!error)(data||[]).forEach(r=>{if(r.look&&typeof r.look==="object"){FY.looks[r.player]=r.look;try{localStorage.setItem(SK+".fy."+r.player,JSON.stringify(r.look))}catch(e){}}});
+      if(!canWrite){const r=await sb.rpc("my_training_attendance");FY.tr={};if(!r.error)(r.data||[]).forEach(x=>{(FY.tr[x.player]=FY.tr[x.player]||new Set()).add(String(x.day))})}}
+    }catch(e){}FY.busy=false;if(["home","players","footy"].includes(view))render()})()}
+function fyTrain(n){if(canWrite&&typeof ATT!=="undefined"&&ATT)return Object.values(ATT).filter(l=>l.includes(n)).length;return FY.tr[n]?FY.tr[n].size:0}
+// what a child has done, for the locker: games played (any season), longest run of games in a row, training, awards, challenges
+function fyStats(n){const L=sortMatches(matches.filter(m=>!m.practice&&counted(m)&&!isFixture(m)&&m.stage!=="placeholder"));let g=0,run=0,best=0,potm=0;
+  L.forEach(m=>{const pl=played(m),known=m.apps!==false&&Object.keys(pl).length;if(n in pl){g++;run++;best=Math.max(best,run)}else if(known)run=0;if(m.potm===n)potm++});
+  return {g,run:best,potm,tr:fyTrain(n),ch:(fyLook(n).ch||[]).length}}
+function fyEarned(n,s){s=s||fyStats(n);return FY_ITEMS.filter(x=>!x.need||(s[x.need[0]]||0)>=x.need[1])}
+function fyKitCols(k){const kits=TEAM.kits||{},c=TEAM.colours||{},K=kits[k]||Object.values(kits)[0]||{body:c.club||"#13804A",trim:c.gold||"#F2C230",ink:c.clubInk||"#fff"};
+  const light=String(K.body).toLowerCase()==="#ffffff";return {shirt:K.body,trim:K.trim||K.band||c.gold||"#F2C230",ink:K.ink||(light?c.club:"#fff"),shorts:K.shorts||(light?(c.club||"#13804A"):"#FFFFFF"),socks:K.socks||K.body}}
+function fyShade(hex,a){let n=parseInt(String(hex).replace("#","").padEnd(6,"0").slice(0,6),16),r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));return "#"+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,"0")).join("")}
+// the footballer, drawn as an SVG. look = saved choices; pose overrides the worn celebration
+function fyAvatar(look,o){o=o||{};const K=fyKitCols(look.kit),O="#2A2230",SW=2.6,s=FY_SKIN[look.skin]||FY_SKIN[1],sD=fyShade(s,-.14),h=FY_HAIR[look.hc]||FY_HAIR[2],hD=fyShade(h,-.25),hL=fyShade(h,.35);
+  const it=id=>id?fyItem(id):null,boots=(it(look.boots)||fyItem("b-black")).val,band=it(look.head)?it(look.head).val:null,gloves=!!it(look.hands),arm=!!it(look.arm);
+  const pose=o.pose||(it(look.celeb)||{val:"stand"}).val,sh=K.shirt,white=String(sh).toLowerCase()==="#ffffff",shD=fyShade(sh,white?-.08:-.18);
+  const st=`stroke="${O}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round"`;
+  const limb=(d,c,w=11)=>`<path d="${d}" fill="none" stroke="${O}" stroke-width="${w+SW*2}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const P={stand:[["M54 128 Q48 146 52 162",52,166],["M146 128 Q152 146 148 162",148,166]],up:[["M58 120 Q46 98 44 70",44,64],["M142 120 Q154 98 156 70",156,64]],
+    plane:[["M52 124 Q34 126 18 132",14,134],["M148 124 Q166 126 182 132",186,134]],robot:[["M54 128 Q40 132 36 112",36,106],["M146 128 Q152 146 148 162",148,166]],
+    flex:[["M54 124 Q30 124 34 100",36,94],["M146 124 Q170 124 166 100",164,94]]}[pose]||null;
+  const A=P||[["M54 128 Q48 146 52 162",52,166],["M146 128 Q152 146 148 162",148,166]];
+  const arms=A.map(a=>limb(a[0],s)).join("");
+  const hands=A.map(([,x,y])=>gloves?`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="8" fill="#FF7A1A" ${st}/><path d="M${x-11} ${y+5} H${x+11}" stroke="${O}" stroke-width="5"/>`:`<circle cx="${x}" cy="${y}" r="8" fill="${s}" ${st}/>`).join("");
+  const fringe=`<path d="M63 70 C59 36 82 23 102 25 C125 26 141 40 137 70 C133 59 126 51 114 48 C104 57 86 59 74 54 C70 58 66 63 63 70Z" fill="${h}" ${st}/><path d="M80 34 C90 29 104 28 114 31" stroke="${hL}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  let back="",front="";const y=look.style;
+  if(y==="pony"){back=`<path d="M124 38 C154 36 166 70 152 108 C148 94 142 86 132 80Z" fill="${hD}" ${st}/><circle cx="128" cy="40" r="5" fill="${band||"#FF5C8A"}" ${st}/>`;front=fringe}
+  else if(y==="bun"){back=`<circle cx="100" cy="24" r="14" fill="${hD}" ${st}/>`;front=fringe}
+  else if(y==="long"){back=`<path d="M64 60 C54 98 58 124 72 128 L128 128 C142 124 146 98 136 60Z" fill="${hD}" ${st}/>`;front=fringe}
+  else if(y==="braids"){const br=x=>[0,1,2,3].map(i=>`<ellipse cx="${x}" cy="${86+i*12}" rx="6.5" ry="7.5" fill="${hD}" ${st}/>`).join("")+`<circle cx="${x}" cy="134" r="4" fill="${band||"#FF5C8A"}" ${st}/>`;back=br(64)+br(136);front=fringe}
+  else if(y==="curly"){const C=[[68,58],[74,44],[86,34],[100,30],[114,34],[126,44],[132,58],[64,70],[136,70]];front=C.map(([x,yy])=>`<circle cx="${x}" cy="${yy}" r="12" fill="${h}" ${st}/>`).join("")+C.map(([x,yy])=>`<circle cx="${x}" cy="${yy}" r="10.6" fill="${h}"/>`).join("")+`<path d="M70 56 C80 44 96 40 112 44 C122 46 128 52 130 58 C118 52 100 52 84 58Z" fill="${h}"/>`}
+  else if(y==="buzz")front=`<path d="M64 66 C62 36 84 28 100 28 C116 28 138 36 136 66 C128 52 116 46 100 46 C84 46 72 52 64 66Z" fill="${h}" ${st}/>`;
+  else front=`<path d="M63 68 C58 36 80 22 102 24 C126 24 142 40 137 68 L132 56 L124 50 L117 57 L108 48 L99 56 L89 48 L81 56 L71 53Z" fill="${h}" ${st}/>`;
+  const bandSvg=band?`<path d="M64 60 C84 46 116 46 136 60 L136 69 C116 56 84 56 64 69Z" fill="${band}" ${st}/>`:"";
+  const armband=arm?`<path d="M140 118 L152 124 L149 132 L137 126Z" fill="#F2C230" ${st}/><text x="144.5" y="128.5" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="7" fill="${O}" transform="rotate(27 144.5 126)">C</text>`:"";
+  const happy=pose!=="stand",num=esc(String(look.num||"").slice(0,2)),vb=o.head?"38 6 124 124":"0 0 200 262";
+  return `<svg class="fyav" viewBox="${vb}" ${o.w?`width="${o.w}"`:""} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cartoon footballer">
+ <ellipse cx="100" cy="252" rx="50" ry="7" fill="rgba(0,0,0,.13)"/>${back}
+ ${limb("M88 184 V206",s,13)}${limb("M112 184 V206",s,13)}
+ <rect x="78" y="200" width="20" height="35" rx="5" fill="${K.socks}" ${st}/><rect x="102" y="200" width="20" height="35" rx="5" fill="${K.socks}" ${st}/>
+ <path d="M78 208 H98 M102 208 H122" stroke="${K.trim}" stroke-width="4"/>
+ <path d="M98 232 L98 246 Q98 250 93 250 L68 250 Q62 250 62 244 Q62 236 72 234 L78 230Z" fill="${boots}" ${st}/>
+ <path d="M102 232 L102 246 Q102 250 107 250 L132 250 Q138 250 138 244 Q138 236 128 234 L122 230Z" fill="${boots}" ${st}/>
+ <path d="M66 246 H96 M104 246 H134" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+ <path d="M66 160 H134 L138 192 Q122 194 104 192 L100 186 L96 192 Q78 194 62 192Z" fill="${K.shorts}" ${st}/>
+ <path d="M66 166 L63 190 M134 166 L137 190" stroke="${K.trim}" stroke-width="3"/>
+ ${arms}
+ <path d="M76 103 Q100 96 124 103 L142 111 Q152 118 154 132 L140 136 L137 168 Q100 173 63 168 L60 136 L46 132 Q48 118 58 111Z" fill="${sh}" ${st}/>
+ <path d="M120 104 L142 111 Q152 118 154 132 L140 136 L137 168 Q128 170 118 170 Q126 140 120 104Z" fill="${shD}" opacity=".55"/>
+ <path d="M47 129 L60 133 M153 129 L140 133" stroke="${K.trim}" stroke-width="4" stroke-linecap="round"/>
+ <path d="M88 100 L100 112 L112 100" stroke="${K.trim}" stroke-width="5" fill="none" stroke-linejoin="round"/>
+ ${num?`<text x="100" y="153" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="28" fill="${K.ink}" stroke="${white?"#fff":O}" stroke-width="${white?0:2.5}" paint-order="stroke">${num}</text>`:""}
+ ${armband}${hands}
+ <path d="M93 88 H107 V102 Q100 106 93 102Z" fill="${sD}" ${st}/>
+ <circle cx="64" cy="72" r="7" fill="${s}" ${st}/><circle cx="136" cy="72" r="7" fill="${s}" ${st}/>
+ <path d="M100 32 C124 32 137 48 137 68 C137 90 121 102 100 102 C79 102 63 90 63 68 C63 48 76 32 100 32Z" fill="${s}" ${st}/>
+ ${front}${bandSvg}
+ <path d="M80 62 Q87 58 93 61 M107 61 Q113 58 120 62" stroke="${hD}" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <ellipse cx="87" cy="72" rx="5" ry="6" fill="${O}"/><ellipse cx="113" cy="72" rx="5" ry="6" fill="${O}"/>
+ <circle cx="89" cy="70" r="1.9" fill="#fff"/><circle cx="115" cy="70" r="1.9" fill="#fff"/><circle cx="85.5" cy="74.5" r=".9" fill="#fff"/><circle cx="111.5" cy="74.5" r=".9" fill="#fff"/>
+ <ellipse cx="78" cy="84" rx="6" ry="3.6" fill="#FF6B6B" opacity=".28"/><ellipse cx="122" cy="84" rx="6" ry="3.6" fill="#FF6B6B" opacity=".28"/>
+ <path d="M98 80 Q100 82 102 80" stroke="${sD}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+ <path d="M90 87 Q100 ${happy?99:95} 110 87 Z" fill="#7A2B35" ${st} stroke-width="2"/><path d="M95 ${happy?94:91} Q100 ${happy?90:89} 105 ${happy?94:91}" fill="#FF8A8A"/>
+</svg>`}
+// item pictures for the locker
+function fyIcon(x){const O="#2A2230";if(x.slot==="boots")return `<svg viewBox="0 0 60 40" width="52"><path d="M8 10 Q8 4 16 4 L30 4 L32 22 L52 26 Q58 28 56 34 L6 34 Q2 34 4 28Z" fill="${x.val}" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><g fill="${O}"><rect x="10" y="34" width="4" height="4"/><rect x="24" y="34" width="4" height="4"/><rect x="40" y="34" width="4" height="4"/></g></svg>`;
+  if(x.slot==="head")return `<svg viewBox="0 0 60 40" width="52"><path d="M6 26 C18 6 42 6 54 26 L54 34 C42 16 18 16 6 34Z" fill="${x.val}" stroke="${O}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  if(x.slot==="hands")return `<svg viewBox="0 0 60 40" width="52"><rect x="6" y="6" width="20" height="26" rx="8" fill="${x.val}" stroke="${O}" stroke-width="2"/><rect x="34" y="6" width="20" height="26" rx="8" fill="${x.val}" stroke="${O}" stroke-width="2"/><path d="M6 26 H26 M34 26 H54" stroke="${O}" stroke-width="4"/></svg>`;
+  if(x.slot==="arm")return `<svg viewBox="0 0 60 40" width="52"><rect x="4" y="11" width="52" height="18" rx="4" fill="${x.val}" stroke="${O}" stroke-width="2"/><text x="30" y="26" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="13" fill="${O}">C</text></svg>`;
+  return `<div class="fyic-pose">${fyAvatar({skin:1,hc:2,style:"short",kit:Object.keys(TEAM.kits||{home:1})[0]||"home",num:""},{pose:x.val,w:46})}</div>`}
+function fyName(n){return esc(n)}
+// ---- team pins ----
+const FY_PINC=[["#C8102E","#FFFFFF"],["#6CABDD","#0B2545"],["#F5A300","#111111"],["#0B2545","#FFFFFF"],["#5B2A86","#F2C230"],["#2E7D32","#FFFFFF"],["#B71C1C","#111111"],["#00838F","#FFFFFF"],["#EF6C00","#0B2545"],["#455A64","#FFD54F"],["#AD1457","#FFFFFF"],["#1565C0","#FFEB3B"]];
+const FY_PINS=["halves","stripe","hoops","sash"];
+function fyInit(name){const w=oppKey(name).split(" ").filter(x=>x&&!/^(u\d+s?|under|\d+s?|s|ladies|boys|blues|reds|whites)$/.test(x));
+  if(!w.length)return "?";return (w.length===1?w[0].slice(0,2):w.slice(0,3).map(x=>x[0]).join("")).toUpperCase()}
+let fyPinSeq=0;
+function fyPin(name,size){const k=oppKey(name),h=[...k].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),[c1,c2]=FY_PINC[h%FY_PINC.length],shape=FY_PINS[(h>>3)%FY_PINS.length],id="fyp"+(++fyPinSeq),ini=esc(fyInit(name));
+  const clip=`clip-path="url(#c${id})"`;
+  const pat=shape==="halves"?`<path d="M50 14 A36 36 0 0 1 50 86Z" fill="${c2}"/>`:shape==="stripe"?`<rect x="40" y="10" width="20" height="80" fill="${c2}" ${clip}/>`:shape==="hoops"?`<rect x="10" y="36" width="80" height="11" fill="${c2}" ${clip}/><rect x="10" y="56" width="80" height="11" fill="${c2}" ${clip}/>`:`<path d="M18 26 L84 70 L84 88 L10 40Z" fill="${c2}" ${clip}/>`;
+  return `<svg class="fypin" viewBox="0 0 100 104" width="${size||76}" role="img" aria-label="${esc(name)} pin"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#E0B12E"/><stop offset="1" stop-color="#8A6512"/></linearGradient><clipPath id="c${id}"><circle cx="50" cy="50" r="36"/></clipPath></defs>
+ <ellipse cx="54" cy="95" rx="30" ry="6" fill="rgba(0,0,0,.3)"/><circle cx="50" cy="50" r="44" fill="url(#${id})"/><circle cx="50" cy="50" r="36" fill="${c1}"/>${pat}
+ <circle cx="50" cy="50" r="21" fill="rgba(0,0,0,.3)"/><text x="50" y="${ini.length>2?57:58}" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="${ini.length>2?17:21}" fill="#fff">${ini}</text>
+ <path d="M22 34 Q34 16 56 14" stroke="rgba(255,255,255,.5)" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`}
+// the clubs a child has played (any season), first game first; and clubs on this season's list not played yet
+function fyPinsOf(n){const got={};sortMatches(matches.filter(m=>!m.practice&&counted(m)&&!isFixture(m)&&m.opp&&n in played(m))).forEach(m=>{const k=oppKey(m.opp);if(!k)return;
+    const o=got[k]||(got[k]={key:k,name:m.opp,first:m.date,ha:m.ha,times:0});o.times++});
+  const list=Object.values(got).sort((a,b)=>(a.first||"").localeCompare(b.first||"")),todo={};
+  seasonMatches().forEach(m=>{const k=oppKey(m.opp);if(k&&m.stage!=="placeholder"&&!got[k]&&!todo[k])todo[k]=m.opp});return {list,todo:Object.values(todo)}}
+// ---- the player page card and the home card ----
+function fyPlayerCard(n){if(!fyCan(n))return "";fyLoad();const look=fyLook(n),e=fyEarned(n),P=fyPinsOf(n);
+  return `<section class="card fycard"><div class="fystage sm" data-fy="open|${esc(n)}|locker">${fyAvatar(look)}</div><div class="fycard-b">
+    <div class="eyebrow">${esc(n)}'s footballer</div><b class="fyttl">${look.made?`${e.length} of ${FY_ITEMS.length} locker items`:"Make your footballer"}</b>
+    <p class="hint">${look.made?`${P.list.length} team pin${P.list.length===1?"":"s"} collected. `:""}Only ${esc(n)}'s family and the coaches can see this.</p>
+    <div class="btns">${look.made?`<button class="mini" data-fy="open|${esc(n)}|locker">🎒 Locker</button><button class="mini" data-fy="open|${esc(n)}|make">✏️ Change</button>`:`<button class="btn gold" data-fy="open|${esc(n)}|make">✏️ Make ${esc(n)}'s footballer</button>`}<button class="mini" data-fy="open|${esc(n)}|pins">📍 Team pins</button></div></div></section>`}
+function fyHomeCard(){if(canWrite)return "";const kids=myKids();if(!kids.length)return "";fyLoad();
+  return kids.map(n=>{const look=fyLook(n),P=fyPinsOf(n);return `<section class="card fycard fyhome"><div class="fystage sm" data-fy="open|${esc(n)}|locker">${fyAvatar(look)}</div><div class="fycard-b">
+    <div class="eyebrow">${esc(n)}'s footballer</div><b class="fyttl">${look.made?`${fyEarned(n).length} of ${FY_ITEMS.length} locker items · ${P.list.length} pin${P.list.length===1?"":"s"}`:`Make ${esc(n)}'s own footballer`}</b>
+    <p class="hint">${look.made?`This week's challenge: ${esc(fyChallenge())}`:"Pick hair, skin and kit, then earn boots, gloves and celebrations by turning up."}</p>
+    <div class="btns">${look.made?`<button class="mini" data-fy="open|${esc(n)}|locker">🎒 Locker</button><button class="mini" data-fy="open|${esc(n)}|pins">📍 Team pins</button>`:`<button class="btn gold" data-fy="open|${esc(n)}|make">✏️ Start</button>`}</div></div></section>`}).join("")}
+// ---- the page: make, locker, pins ----
+function fyView(){const n=fyKid;if(!fyCan(n))return `<div class="stack"><section class="card empty">Footballers are only for the ${esc(PRN.kid)}'s own family and the coaches. Sign in with your family code on the Parents page.</section></div>`;fyLoad();
+  const tabs=`<div class="fytabs">${[["make","✏️ Make"],["locker","🎒 Locker"],["pins","📍 Team pins"]].map(([k,l])=>`<button class="fytab${fyTab===k?" on":""}" data-fy="tab|${k}">${l}</button>`).join("")}</div>`;
+  return `<div class="stack"><button class="btn ghost" data-player="${esc(n)}" style="align-self:flex-start">← ${esc(n)}</button>
+    <section class="card"><h2 style="margin:0">${fyTab==="pins"?`${esc(n)}'s team pins`:fyTab==="make"?`Make ${esc(n)}'s footballer`:`${esc(n)}'s locker`}</h2><p class="hint" style="margin:4px 0 10px">Only ${esc(n)}'s family and the coaches can see this.</p>${tabs}</section>
+    ${fyTab==="make"?fyMake(n):fyTab==="pins"?fyPinsView(n):fyLocker(n)}</div>`}
+function fyMake(n){const d=fyDraft&&fyDraft.n===n?fyDraft.look:(fyDraft={n,look:fyLook(n)}).look;
+  const parts=[["skin","Skin"],["hair","Hair"],["colour","Colour"],["kit","Kit"],["num","Number"]];
+  const sw=(k,list,cur)=>`<div class="fysw">${list.map((c,i)=>`<button class="${i===cur?"on":""}" style="background:${c}" data-fy="set|${k}|${i}" aria-label="Colour ${i+1}"></button>`).join("")}</div>`;
+  let body="";
+  if(fyPart==="skin")body=`<div class="eyebrow">Skin tone</div>${sw("skin",FY_SKIN,+d.skin)}`;
+  else if(fyPart==="hair")body=`<div class="eyebrow">Hair style</div><div class="fyopts">${FY_STYLES.map(([k,l])=>`<button class="${d.style===k?"on":""}" data-fy="set|style|${k}" aria-label="${l}">${fyAvatar(Object.assign({},d,{style:k,head:""}),{head:1})}<span>${l}</span></button>`).join("")}</div>`;
+  else if(fyPart==="colour")body=`<div class="eyebrow">Hair colour</div>${sw("hc",FY_HAIR,+d.hc)}`;
+  else if(fyPart==="kit"){const ks=Object.keys(TEAM.kits||{home:1});body=`<div class="eyebrow">Team kit</div><div class="fyopts">${ks.map(k=>`<button class="${d.kit===k?"on":""}" data-fy="set|kit|${esc(k)}">${fyAvatar(Object.assign({},d,{kit:k}))}<span>${esc((TEAM.kits&&TEAM.kits[k]&&TEAM.kits[k].label)||k)}</span></button>`).join("")}</div>`}
+  else body=`<div class="eyebrow">Shirt number</div><input class="fynum" id="fyNum" inputmode="numeric" maxlength="2" value="${esc(d.num)}"><p class="hint">${numOf(n)?`${esc(n)}'s squad number is ${esc(numOf(n))}.`:""} Any number from 1 to 99.</p>`;
+  return `<section class="card"><div class="fystage">${fyAvatar(d)}</div>
+    <div class="fyparts">${parts.map(([k,l])=>`<button class="fytab${fyPart===k?" on":""}" data-fy="part|${k}">${l}</button>`).join("")}</div>
+    <div class="fypanel">${body}</div>
+    <div class="btns"><button class="btn ghost" data-fy="random">🎲 Surprise me</button><button class="btn gold" data-fy="save">Save ${esc(n)}'s footballer</button></div></section>`}
+function fyLocker(n){const look=fyLook(n),s=fyStats(n),got=new Set(fyEarned(n,s).map(x=>x.id));
+  const left=FY_ITEMS.filter(x=>!got.has(x.id)).map(x=>({x,p:Math.min(.99,(s[x.need[0]]||0)/x.need[1])})).sort((a,b)=>b.p-a.p).slice(0,2);
+  const wearing=x=>look[x.slot]===x.id,inCat=x=>fyCat==="all"||(fyCat==="kit"?["head","hands","arm"].includes(x.slot):x.slot===fyCat);
+  const ch=fyChallenge(),done=(look.ch||[]).includes(fyWeek());
+  return `<section class="card fylock-top"><div class="fystage">${fyAvatar(look)}</div><div><div class="eyebrow">Next to win</div>
+      ${left.length?left.map(({x,p})=>`<div class="fynext"><b>${esc(x.name)}</b><span class="hint">${esc(x.how)} (${Math.min(s[x.need[0]]||0,x.need[1])} of ${x.need[1]})</span><div class="fybar"><i style="width:${Math.round(p*100)}%"></i></div></div>`).join(""):`<p><b>${esc(n)} has every item!</b></p>`}
+      ${look.made?"":`<p class="hint">Tip: <button class="mini" data-fy="tab|make">make ${esc(n)}'s footballer</button> first.</p>`}</div></section>
+    <section class="card fych"><div class="eyebrow">This week's challenge</div><p style="margin:4px 0 8px"><b>${esc(ch)}</b></p>
+      ${done?`<p class="hint">✅ Done this week. A new one comes on Monday. ${(look.ch||[]).length} done so far.</p>`:`<div class="btns"><button class="btn gold" data-fy="chal">✅ ${esc(n)} did it</button></div><p class="hint">Do it at home with someone, then tap the button. ${(look.ch||[]).length} done so far.</p>`}</section>
+    <section class="card"><div class="fyparts">${FY_SLOTS.map(([k,l])=>`<button class="fytab${fyCat===k?" on":""}" data-fy="cat|${k}">${l}</button>`).join("")}</div>
+      <div class="fygrid">${FY_ITEMS.filter(inCat).map(x=>{const g=got.has(x.id),w=wearing(x);return `<button class="fyitem${g?"":" locked"}${w?" worn":""}" ${g?`data-fy="wear|${x.id}"`:`data-fy="how|${x.id}"`}>${g?"":`<i class="fypad">🔒</i>`}<span class="fyic">${fyIcon(x)}</span><b>${esc(x.name)}</b><span class="hint">${w?"Wearing":g?"Tap to wear":esc(x.how)}</span>${!g&&x.need?`<div class="fybar"><i style="width:${Math.round(Math.min(1,(s[x.need[0]]||0)/x.need[1])*100)}%"></i></div>`:""}</button>`}).join("")}</div>
+      <p class="hint" style="margin-top:10px">Every ${esc(PRN.kid)} can earn every item, by turning up and trying. Goals never count, and nobody is compared with anyone else.${canWrite?"":` Training counts once the coaches tick the training register.`}</p></section>`}
+function fyPinsView(n){const P=fyPinsOf(n);
+  return `<section class="card"><p style="margin:0 0 10px"><b>${P.list.length} club${P.list.length===1?"":"s"} played</b>${P.todo.length?` · ${P.todo.length} still to play this season`:""}</p>
+    <div class="fyboard">${P.list.map(o=>`<div class="fypinw">${fyPin(o.name)}<b>${esc(o.name)}</b><span>${o.times>1?`Played ${o.times} times`:`First game ${new Date((o.first||"")+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}`}</span></div>`).join("")}
+      ${P.todo.map(name=>`<div class="fypinw off"><svg viewBox="0 0 100 104" width="76"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2.5" stroke-dasharray="6 5"/><text x="50" y="58" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="22" fill="rgba(255,255,255,.4)">?</text></svg><b>${esc(name)}</b><span>Not played yet</span></div>`).join("")}
+      ${!P.list.length&&!P.todo.length?`<p class="fyempty">Pins appear here after ${esc(n)}'s games.</p>`:""}</div>
+    <p class="hint" style="margin-top:10px">A pin for every club ${esc(n)} plays. Pins use each club's initials and colours we've picked, not their real badge.</p></section>`}
+// ---- saving ----
+async function fySave(n,look){FY.looks[n]=look;try{localStorage.setItem(SK+".fy."+n,JSON.stringify(look))}catch(e){}
+  if(sb&&FY.db!==false&&!window.DEMO_NO_DB){try{const {error}=await sb.from("player_avatar").upsert({player:n,look,updated:new Date().toISOString()},{onConflict:"player"});if(error)FY.db=false}catch(e){}}}
+// ---- pop-ups: a new locker item or a new pin for a signed-in family's own child ----
+function fyCheck(){if(canWrite||document.querySelector(".fypop"))return;const kids=myKids();if(!kids.length)return;fyLoad();if(FY.busy)return;
+  kids.forEach(n=>{const now=[...fyEarned(n).filter(x=>x.need).map(x=>"i:"+x.id),...fyPinsOf(n).list.map(o=>"p:"+o.key)],k=SK+".fyseen."+n;let seen=null;try{seen=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+    if(!seen){try{localStorage.setItem(k,JSON.stringify(now))}catch(e){}return}
+    now.filter(x=>!seen.includes(x)).forEach(x=>{if(!fyQ.some(q=>q.n===n&&q.x===x))fyQ.push({n,x})})});
+  if(fyQ.length&&!document.querySelector(".mdpop"))fyPop()}
+function fyPop(){const q=fyQ.shift();if(!q)return;const {n,x}=q,k=SK+".fyseen."+n;try{const s=JSON.parse(localStorage.getItem(k)||"[]");s.push(x);localStorage.setItem(k,JSON.stringify(s))}catch(e){}
+  let inner="";
+  if(x.startsWith("i:")){const it=fyItem(x.slice(2));if(!it)return fyPop();const look=Object.assign({},fyLook(n),{[it.slot]:it.id});
+    inner=`<div class="kick">New in ${esc(n)}'s locker!</div><div class="fyburst">${fyAvatar(look,{pose:it.slot==="celeb"?it.val:"up",w:180})}</div><h2>${esc(it.name)}</h2><p>${esc(it.how)}. Brilliant, ${esc(n)}!</p>
+      <div class="btns"><button class="btn ghost" data-fy="close">Later</button><button class="btn gold" data-fy="put|${esc(n)}|${it.id}">Put ${it.slot==="boots"||it.slot==="hands"?"them":"it"} on</button></div>`}
+  else{const o=fyPinsOf(n).list.find(p=>"p:"+p.key===x);if(!o)return fyPop();const tot=fyPinsOf(n);
+    inner=`<div class="kick">New pin for ${esc(n)}'s board!</div><div class="fyburst">${fyPin(o.name,170)}</div><h2>${esc(o.name)}</h2><p>That's ${tot.list.length} club${tot.list.length===1?"":"s"} played${tot.todo.length?`, ${tot.todo.length} still to play this season`:""}.</p>
+      <div class="btns"><button class="btn gold" data-fy="pinsee|${esc(n)}">See the board</button><button class="btn ghost" data-fy="close">Close</button></div>`}
+  document.body.insertAdjacentHTML("beforeend",`<div class="fypop" role="dialog" aria-modal="true"><div class="fypop-in"><div class="fyrays"></div>${inner}</div></div>`)}
+function fyClosePop(){const p=document.querySelector(".fypop");if(p)p.remove();if(fyQ.length)setTimeout(fyPop,300)}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-fy]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const [a,x,y]=b.dataset.fy.split("|");
+  if(a==="open"){fyKid=x;fyTab=y||"locker";fyDraft=null;fyPart="skin";setView("footy");return}
+  if(a==="tab"){fyTab=x;fyDraft=null;render();return}
+  if(a==="part"){fyPart=x;render();return}
+  if(a==="cat"){fyCat=x;render();return}
+  if(a==="set"&&fyDraft){fyDraft.look[x]=["skin","hc"].includes(x)?+y:y;render();return}
+  if(a==="random"&&fyDraft){const r=l=>Math.floor(Math.random()*l);Object.assign(fyDraft.look,{skin:r(FY_SKIN.length),hc:r(FY_HAIR.length),style:FY_STYLES[r(FY_STYLES.length)][0]});render();return}
+  if(a==="save"&&fyDraft){const el=document.getElementById("fyNum");if(el)fyDraft.look.num=el.value.replace(/\D/g,"").slice(0,2);const n=fyDraft.n,look=Object.assign({},fyDraft.look,{made:true});
+    await fySave(n,look);fyDraft=null;fyTab="locker";toast(`${n}'s footballer is saved.`);render();return}
+  if(a==="wear"){const n=fyKid,it=fyItem(x),look=fyLook(n);if(!it)return;look[it.slot]=look[it.slot]===it.id&&!["boots","celeb"].includes(it.slot)?"":it.id;await fySave(n,look);render();return}
+  if(a==="how"){const it=fyItem(x);if(it)toast(`${it.name}: ${it.how}.`);return}
+  if(a==="chal"){const n=fyKid,look=fyLook(n);look.ch=[...new Set([...(look.ch||[]),fyWeek()])];await fySave(n,look);toast(`Brilliant, ${n}! Challenge done.`);render();fyCheck();return}
+  if(a==="put"){const it=fyItem(y),look=fyLook(x);if(it){look[it.slot]=it.id;await fySave(x,look)}fyClosePop();if(view==="footy"||view==="players"||view==="home")render();return}
+  if(a==="pinsee"){fyClosePop();fyKid=x;fyTab="pins";setView("footy");return}
+  if(a==="close"){fyClosePop();return}
+},true);
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="fyNum"&&fyDraft){fyDraft.look.num=e.target.value.replace(/\D/g,"").slice(0,2);const st=document.querySelector(".fystage");if(st)st.innerHTML=fyAvatar(fyDraft.look)}});
 
 // ---------- coach ratings: each player scored out of 10 after a game, for the coaches' player of the year ----------
 // public.player_ratings (supabase/18_player_ratings.sql). Only signed-in coaches can read or write it: the database

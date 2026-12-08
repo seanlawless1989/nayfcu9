@@ -145,7 +145,7 @@ function advanceLive(){
 
 // ---------- a little PostgREST: enough for the queries the site makes ----------
 const KEYS={availability:["match_id","player"],player_photos:["player"],badges:["key"],training_attendance:["day","player"],poll_votes:["poll_id","voter"],
-  coaches:["email"],page_views:["day"],player_ratings:["match_id","player"],player_birthdays:["player"],player_of_month:["month"],player_kit:["player"]};
+  coaches:["email"],page_views:["day"],player_ratings:["match_id","player"],player_birthdays:["player"],player_of_month:["month"],player_kit:["player"],player_avatar:["player"]};
 const keyOf=t=>KEYS[t]||["id"];
 const parse=v=>v==="null"?null:v==="true"?true:v==="false"?false:v;
 function test(r,col,expr){const i=expr.indexOf(".");const op=expr.slice(0,i),raw=expr.slice(i+1),x=r[col];
@@ -192,6 +192,7 @@ function rpc(fn,a){
     case "link_family":{const c=String(a.p_code||"").replace(/[^a-z0-9]/gi,"").toUpperCase(),f=T.family_codes.find(x=>x.code===c),p=f&&T.players.find(x=>x.id===f.player_id&&x.current);
       if(!p)return json(null);if(!T.parent_links.some(l=>l.player_id===p.id))T.parent_links.push({player_id:p.id});save();return json(p.name)}
     case "unlink_family":T.parent_links=a.p_player==null?[]:T.parent_links.filter(l=>(T.players.find(p=>p.id===l.player_id)||{}).name!==a.p_player);save();return json(null);
+    case "my_training_attendance":return json((T.training_attendance||[]).filter(r=>kidNames().includes(r.player)).map(r=>({day:r.day,player:r.player})));
     case "my_availability":return json(T.availability.filter(r=>kidNames().includes(r.player)));
     case "my_votes":return json(T.poll_votes.filter(v=>v.voter===famKey()).map(v=>({poll_id:v.poll_id,choice:v.choice})));
     case "new_family_code":{const f=T.family_codes.find(x=>x.player_id===a.p_player);const c=newCode();if(f)f.code=c;else T.family_codes.push({player_id:a.p_player,code:c});
