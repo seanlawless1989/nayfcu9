@@ -170,7 +170,7 @@ function render(){
   if(PRACTICE&&view!=="live"&&view!=="tl"){matches=matches.filter(m=>!m.practice);PRACTICE=null;if(LV&&LV.id==="practice")LV=null}
   if(setupPending()&&!canWrite&&view!=="login"){main.innerHTML=settingUpView();document.body.classList.toggle("ro",true);return}
   renderTicker();
-  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+abBanner()+bdHomeCard()+myBadgeStrip()+fyHomeCard()+ntHomeCard()+evHomeCard()+homeView();
+  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+parentHomeCard()+abBanner()+bdHomeCard()+myBadgeStrip()+fyHomeCard()+ntHomeCard()+evHomeCard()+homeView();
   else if(view==="setup")main.innerHTML=setupView();
   else if(view==="sponsors")main.innerHTML=sponsorsView();
   else if(view==="fund")main.innerHTML=fundView();
@@ -912,7 +912,7 @@ async function ttShare(from){if(!canWrite||window.DEMO)return;
   if(navigator.share){try{await navigator.share({title:"Touchline Tales",text});return}catch(e){if(e&&e.name==="AbortError")return}}
   copyOut(text,"Copied. Paste it into a message to the other coach.")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ttshare]");if(b){e.preventDefault();e.stopPropagation();ttShare(b.dataset.ttshare)}},true);
-async function loadParentSettings(){if(!sb)return;try{const {data,error}=await sb.from("parent_settings").select("required").maybeSingle();if(error)return;PL_ON=true;PREQ=!!(data&&data.required)}catch(e){}}
+async function loadParentSettings(){if(!sb)return;try{const {data,error}=await sb.from("parent_settings").select("required").maybeSingle();if(error)return;PL_ON=true;PREQ=!!(data&&data.required);authBox()}catch(e){}}
 async function loadParent(){KIDS=[];FAMV={};if(!sb||!isParent())return;
   try{const [k,a,v]=await Promise.all([sb.rpc("my_children"),sb.rpc("my_availability"),sb.rpc("my_votes")]);
     KIDS=(k.data||[]).map(r=>typeof r==="string"?r:r.my_children).filter(Boolean);
@@ -945,6 +945,11 @@ function parentsView(){const kid=PRN.kid,kids=myKids();
     <div class="btns"><button class="btn ghost" id="pLeave">Sign this phone out</button></div>${coachToo()}</section>${kitFamCard()}`;
   return `<section class="card stack"><h2>👪 Parents</h2><p>Sign in with the family code the coach sent you. You only do this once on each phone, and both parents (or any carer) can use the same code on their own phones. Then you can:</p>${what}${joinBox("")}
     <p class="hint">No code? Ask the coach. We don't ask for your name or email: the code just tells the site which ${kid} is yours, so please keep it to your family.</p>${coachToo()}</section>`}
+// Home, top of the page: a parent not signed in sees the family-code box first thing (9 Dec 2026: parents opening the
+// app couldn't find it lower down). Gone once the phone is signed in; anyone who isn't a parent can hide it.
+function parentHomeCard(){if(!PL_ON||canWrite||myKids().length)return "";try{if(localStorage.getItem(SK+".plHide"))return ""}catch(e){}
+  return `<section class="card stack pl-home"><h2 style="margin:0">👪 Parent? Sign in here</h2>${joinBox(`Type the family code the coach sent you for your ${esc(PRN.kid)}, like 7K3-M9Q. You only do this once on this phone. Then you can tell the coaches if your ${esc(PRN.kid)} can make games, vote, and more.`)}<p class="hint" style="margin:0">No code? Ask the coach. <button class="mini" data-view="parents">More about signing in</button> <button class="mini" data-plhide="1">Not a parent? Hide this</button></p></section>`}
+document.addEventListener("click",e=>{if(e.target.closest("[data-plhide]")){try{localStorage.setItem(SK+".plHide","1")}catch(x){}if(view==="home")render();toast("Hidden. Parents can still sign in from 👪 Parent sign in at the top.")}});
 // coaches: every player's code, how many phones use it, and the "parents must sign in" switch (on the Squad page)
 async function loadFam(){if(!sb||!canWrite)return;const {data,error}=await sb.rpc("family_overview");FAM=error?[]:(data||[]);if(view==="squad")render()}
 const famText=f=>`Hi! Here's ${f.player}'s family code for the ${TEAM.name||""} ${TEAM.ageGroup||""} website:\n\n${fmtCode(f.code)}\n\nOpen ${siteUrl()}?parents on your phone and type it in once. Each parent or carer can type the same code on their own phone. Then you can tell us whether ${f.player} can make each game, add ${f.player}'s kit sizes, and vote in team votes.\n\nPlease keep it to your family. Thank you! ${TEAM.cheer||SP.ball}`;
@@ -5139,10 +5144,10 @@ function makeDb(sb){
 function authBox(){
   const el=document.getElementById("auth");if(!el)return;
   // a coach who is also a parent may have this phone signed in with a family code: they can still sign in as a coach
-  if(me&&isParent()){el.innerHTML=(KIDS.length?`<button class="mini" data-view="parents">👪 ${esc(KIDS.join(", "))}</button>`:"")+(/[?&]coach\b/.test(location.search)?`<button class="mini" id="signIn">Coach sign in</button>`:"")}
+  if(me&&isParent()){el.innerHTML=(KIDS.length?`<button class="mini" data-view="parents">👪 ${esc(KIDS.join(", "))}</button>`:PL_ON?`<button class="mini" data-view="parents">👪 Parent sign in</button>`:"")+(/[?&]coach\b/.test(location.search)?`<button class="mini" id="signIn">Coach sign in</button>`:"")}
   else if(me){el.innerHTML=`<span class="who">${canWrite?"Coach":"Signed in"}: ${esc(me.email)}</span><button class="mini" id="signOut">Sign out</button>`}
   // shown to everyone signed out (not only with ?coach) so coaches can find it at the top of the page
-  else{el.innerHTML=`<button class="mini" id="signIn">Coach sign in</button>`}
+  else{el.innerHTML=(PL_ON?`<button class="mini" data-view="parents">👪 Parent sign in</button>`:"")+`<button class="mini" id="signIn">Coach sign in</button>`}
   // the Home Screen app always opens at the plain address (no ?coach), so coaches get a sign-in link in the footer there
   const fc=document.getElementById("footCoach");
   if(fc)fc.innerHTML=!canWrite&&(alStandalone()||/[?&]coach\b/.test(location.search))?`<button type="button" id="signIn" style="background:none;border:0;padding:0;font:inherit;color:var(--muted);opacity:.85;cursor:pointer">Coach sign in</button> · `:"";
