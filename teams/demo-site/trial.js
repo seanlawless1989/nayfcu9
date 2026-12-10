@@ -66,6 +66,9 @@ async function begin(team,email,sport,where){
     _subject:`Touchline Tales trial started: ${team}`,_replyto:email,_template:"table",_captcha:"false"};
   if(!REF)delete payload["Link used"];
   let id=null;try{const r=window.ttSendSignup?await window.ttSendSignup("trial",payload):null;id=r&&r.id}catch(e){}
+  // their real site, made there and then (/assets/new-site.js): /start/ opens it once it's live. Otherwise this phone's trial.
+  if(window.ttStartSite){const m=document.querySelector(".tttrial .msg");if(m)m.textContent="Building your site…";
+    if(await window.ttStartSite({team,email,sport,lead:id,ref:REF,where:where==="Trial page"?"try-page":where}))return}
   ls.set(INFO,JSON.stringify({team,email,sport,at:new Date().toISOString(),lead:id,ref:REF}));ls.set("tt-lead","sent");
   count("trial-started","Trial site started",{where:"try-page",sport});location.replace(location.pathname+(REF?"?ref="+encodeURIComponent(REF):""))}
 
@@ -75,9 +78,9 @@ function startCard(){
     <input name="team" placeholder="Team name, e.g. Sample Town U10s Blues" autocomplete="organization" required maxlength="60">
     <input name="email" type="email" placeholder="Your email" autocomplete="email" required>
     <select name="sport" aria-label="Sport"><option value="football">Football</option><option value="rugby-union">Rugby union</option><option value="rugby-league">Rugby league</option></select>
-    <button class="send">Open my team's site</button>
+    <button class="send">Make my team's site</button>
     <p class="msg" role="status" aria-live="polite"></p>
-    <p class="small">What you add stays on your phone. We'll only use your email about your trial (<a href="../privacy/" target="_blank" rel="noopener">privacy</a>). <a href="../demo/">Just looking? See the demo team</a>.</p></form>`;
+    <p class="small">Only you can see it until you're ready. We'll only use your email about your site (<a href="../privacy/" target="_blank" rel="noopener">privacy</a>). <a href="../demo/">Just looking? See the demo team</a>.</p></form>`;
   document.body.appendChild(el);const f=el.querySelector("form"),msg=f.querySelector(".msg");
   f.addEventListener("input",e=>e.target.classList.remove("bad"));
   f.addEventListener("submit",async e=>{e.preventDefault();

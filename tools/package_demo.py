@@ -74,7 +74,7 @@ def build(out, team_dir=TEAMS / "demo-site", trial=False):
     p = out / "index.html"
     s = p.read_text()
     # the trial sends its sign-ups the way every website form does, and offers paying where that's switched on
-    extra = ["/assets/signup-send.js", "/assets/pay.js"] if trial else []
+    extra = ["/assets/signup-send.js", "/assets/new-site.js", "/assets/pay.js"] if trial else []
     tags = "".join(f'<script src="{f}"></script>\n' for f in extra + scripts)
     s, n = re.subn(r'(<script src="https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js@[^"]+"></script>)',
                    lambda m: tags + m.group(1), s, count=1)
