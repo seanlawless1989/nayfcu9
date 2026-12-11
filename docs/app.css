@@ -1056,3 +1056,18 @@ a.maplink{color:var(--club);font-weight:700;text-decoration:none}a.maplink:hover
 @media (prefers-reduced-motion:reduce){.fyrays,.fyburst svg{animation:none}}
 .fypop-in .btn.ghost{color:#fff;border-color:rgba(255,255,255,.45);background:transparent}
 .fyhome{position:relative}.fyx{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:8px;cursor:pointer;border-radius:8px}.fyx:hover{background:var(--field)}
+/* "Can't make the game?" alerts pop-up (app.js apCheck) */
+.alpop{z-index:310}
+.alpop .mdpop-in{padding:28px 20px 18px;max-height:calc(100dvh - 32px);overflow:auto}
+.alpop .apx{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+.alpop .apbell{font-size:46px;line-height:1;margin-bottom:8px;animation:apring 1.4s ease-in-out .3s 2}
+.alpop .kick{font-size:24px;line-height:1.15}
+.alpop .apnext{font-weight:700;margin-top:0}
+.alpop .apbtns{flex-direction:column;align-items:stretch;gap:8px;margin-top:14px}
+.alpop .apbtns .btn{width:100%;justify-content:center}
+.alpop .apopt{text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.alpop .apopt p{margin:4px 0 10px}.alpop .apopt .btn{width:100%;justify-content:center}
+.alpop .apsteps{text-align:left;margin:10px 0;padding-left:22px}.alpop .apsteps li{margin:8px 0}
+@keyframes apring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.alpop .apbell{animation:none}}
+.alpop .mdpop-in:focus{outline:none}

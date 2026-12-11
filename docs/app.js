@@ -1202,6 +1202,68 @@ function alertsView(){if(!AL.checked)alCheck();
     <p><b>Nothing arriving?</b> Tap <b>Send a test alert</b>. If it doesn't come, check notifications are allowed for ${esc(APP)} (or your browser) in your phone's settings, and that Do Not Disturb or Focus is off.</p></details>`;
   return `<section class="card stack">${head}${bodyHtml}${help}<p class="hint">Each phone is set up on its own. We don't ask for your name, number or email, and alerts only use first names already on this site.</p></section>`}
 
+// ---------- "Can't make the game?" alerts pop-up (11 Dec 2026) ----------
+// Shown once on each phone to anyone who could get match alerts but hasn't turned them on, then walks them through it:
+// one tap (then Allow) on Android, computers, the Touchline Tales app and an iPhone Home Screen app; in iPhone Safari,
+// where web alerts can't work, it offers the free app or the Add to Home Screen steps. The Home Screen app and the app
+// keep their own storage, so the pop-up shows once more there to finish the job. Coaches, the demo, teams without alerts,
+// phones that can't get them, phones that blocked them and anyone arriving on a link to something specific never see it.
+const AP={step:"",tries:0};
+const apSeen=()=>{try{return !!localStorage.getItem(SK+".alPop")}catch(e){return true}};
+function apIosWeb(){return alIos()&&!alStandalone()}
+function apHead(){const m=nextFixture();if(m&&m.date){const d=new Date(m.date+"T12:00:00"),t=new Date(new Date().toISOString().slice(0,10)+"T12:00:00"),n=Math.round((d-t)/864e5);
+    if(n>=0&&n<=6){const day=d.toLocaleDateString("en-GB",{weekday:"long"});
+      const di=d.getDay()||7,ti=t.getDay()||7;// Monday 1 … Sunday 7
+      return {h:n===0?"Can't make it today?":di>=6&&di>=ti?"Can't make the game this weekend?":`Can't make it on ${day}?`,
+        sub:m.tourn?`${esc(m.tourn.name||"The tournament")}, ${day}`:`${day}${m.opp?` ${m.ha==="A"?"at":"v"} ${esc(m.opp)}`:""}`}}}
+  return {h:"Can't make the next game?",sub:""}}
+function apCheck(){if(apSeen()||document.querySelector(".alpop"))return;
+  const later=()=>{if(++AP.tries<8)setTimeout(apCheck,15000)};
+  if(window.DEMO||!sb||!CFG.vapidPublicKey||canWrite)return;
+  if(view!=="home"||document.querySelector(".mdpop,.fypop,.lb-ov,.cheerpop,[role=dialog]")){later();return}
+  const ios=apIosWeb();
+  if(NATIVE?!NPUSH:!ios&&(!alSupported()||Notification.permission==="denied"))return;
+  if(!AL.checked){alCheck().then(()=>setTimeout(apCheck,300));return}
+  if(AL.sub||AL.denied)return;
+  try{localStorage.setItem(SK+".alPop",new Date().toISOString().slice(0,10))}catch(e){return}
+  AP.step="intro";apShow()}
+function apBody(){const H=apHead(),ios=apIosWeb(),notSafari=ios&&/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp|GSA\//.test(navigator.userAgent);
+  const what=TEAM.publicScores===false?`the line-up, kick-off, half time and full time`:`kick-off, every ${SP.goal} and the final score`;
+  const shareIc=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if(AP.step==="intro")return `<div class="apbell" aria-hidden="true">🔔</div><div class="kick">${esc(H.h)}</div>${H.sub?`<p class="apnext">Next up: ${H.sub}</p>`:""}
+    <p>Get live alerts on your phone: ${what}, as it happens. Like being on the touchline.</p>
+    <div class="btns apbtns"><button class="btn gold bigbtn" data-ap="go">Yes, send me alerts</button><button class="btn ghost" data-ap="close">Not now</button></div>
+    <p class="hint">Free. We don't ask for your name, number or email.</p>`;
+  if(AP.step==="ios")return `<div class="kick">Alerts on an iPhone</div><p>iPhones only send alerts from an app, so pick one of these:</p>
+    ${abOn()?`<div class="apopt"><b>1. The free Touchline Tales app</b> <span class="hint">(easiest)</span><p class="hint">Install it, open it and tap <b>Paste from the website</b>. It brings ${abWhat()} with you, then turn alerts on in the app.</p><button class="btn gold" data-abgo="1">Get the app</button></div>`:""}
+    <div class="apopt"><b>${abOn()?"2. ":""}Add this site to your Home Screen</b><p class="hint">No download. Takes about 20 seconds.</p><button class="btn${abOn()?" ghost":" gold"}" data-ap="a2hs">Show me how</button></div>
+    <div class="btns apbtns"><button class="btn ghost" data-ap="close">Maybe later</button></div>`;
+  if(AP.step==="a2hs")return `<div class="kick">Add to Home Screen</div>
+    ${notSafari?`<div class="note">First open this page in <b>Safari</b>: copy the link, open Safari and paste it in the address bar.</div><div class="btns apbtns"><button class="btn ghost" data-appcopy="${esc(siteUrl())}">Copy the link</button></div>`:""}
+    <ol class="steps apsteps"><li>Tap the Share button ${shareIc} in Safari. On newer iPhones tap <b>⋯</b> first, then <b>Share</b>.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+    <li>Open <b>${esc(APP)}</b> from your Home Screen. This box pops up again there: tap <b>Yes, send me alerts</b>, then <b>Allow</b>.</li></ol>
+    <div class="btns apbtns"><button class="btn gold" data-ap="close">Got it</button><button class="btn ghost" data-ap="back">Back</button></div>`;
+  if(AP.step==="allow")return `<div class="apbell" aria-hidden="true">👆</div><div class="kick">Tap Allow</div><p>Your phone will ask if ${esc(APP)} can send notifications. Tap <b>Allow</b>.</p><p class="hint">Turning alerts on…</p>`;
+  if(AP.step==="done")return `<div class="apbell" aria-hidden="true">✅</div><div class="kick">You're all set</div><p>A test alert is on its way. On match day you'll get ${what}.</p>
+    <p class="hint">Want fewer or more? Choose exactly what you get in 🔔 Match alerts.</p>
+    <div class="btns apbtns"><button class="btn gold" data-ap="close">Done</button><button class="btn ghost" data-ap="alerts">Choose my alerts</button></div>`;
+  return `<div class="apbell" aria-hidden="true">🔕</div><div class="kick">Alerts aren't on yet</div>
+    <p>${AL.denied||(!NATIVE&&"Notification" in window&&Notification.permission==="denied")?`Your phone said no to notifications. Allow them for ${esc(NATIVE?"Touchline Tales":APP)} in your phone's Settings, then turn alerts on in 🔔 Match alerts.`:"Something got in the way. Try again from 🔔 Match alerts."}</p>
+    <div class="btns apbtns"><button class="btn gold" data-ap="alerts">Open Match alerts</button><button class="btn ghost" data-ap="close">Close</button></div>`}
+function apShow(){let el=document.querySelector(".alpop");
+  if(!el){el=document.createElement("div");el.className="mdpop alpop";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Match alerts");
+    el.innerHTML=`<div class="mdpop-in"><button class="apx" data-ap="close" aria-label="Close">✕</button><div class="apbody"></div></div>`;document.body.appendChild(el);
+    el.addEventListener("click",e=>{if(e.target===el){if(AP.step!=="allow")el.remove();return}const b=e.target.closest("[data-ap]");if(b)apAct(b.dataset.ap)})}
+  el.querySelector(".apbody").innerHTML=apBody();const f=el.querySelector(".mdpop-in");f.tabIndex=-1;try{f.focus({preventScroll:true})}catch(e){}}
+async function apAct(a){const el=document.querySelector(".alpop");
+  if(a==="close"){if(AP.step!=="allow"&&el)el.remove();return}
+  if(a==="alerts"){if(el)el.remove();setView("alerts");return}
+  if(a==="back"){AP.step="ios";apShow();return}
+  if(a==="a2hs"){AP.step="a2hs";apShow();return}
+  if(a==="go"){if(apIosWeb()){AP.step="ios";apShow();return}
+    AP.step="allow";apShow();await alOn();AP.step=AL.sub?"done":"fail";if(document.querySelector(".alpop"))apShow()}}
+
 // ---------- get the app: install the site on the home screen ----------
 // Chrome and Edge offer a one-tap install (beforeinstallprompt); iPhones need Safari's Share > Add to Home Screen.
 let INSTALL=null;
@@ -6061,5 +6123,6 @@ document.addEventListener("change",e=>{if(view!=="poster")return;const id=e.targ
   const ql=new URLSearchParams(location.search).get("live");if(ql){tlMatch=ql;view="tl";render()}
   const qt=new URLSearchParams(location.search).get("tavail");if(qt!==null){tavDay=qt;view="tavail";render()}
   const qa=new URLSearchParams(location.search).get("avail");if(qa==="all"){view="availall";render()}else if(qa){availMatch=qa;try{const {data}=await sb.from("matches").select("id").eq("id",qa);}catch(e){}view="avail";render()}
+  setTimeout(apCheck,6000);   // the "Can't make the game?" alerts pop-up, once per phone
 })();
 })();
