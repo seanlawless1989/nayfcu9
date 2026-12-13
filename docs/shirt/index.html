@@ -91,7 +91,7 @@ h1::after{content:"  \2744";color:var(--ice)}
 <div id="status">Loading the board…</div>
 <main id="grid"></main>
 <div class="foot">
-  <p>Squares show a first name only. A reserved square is held for 48 hours while payment is confirmed. The hidden name is revealed live once all 100 squares are sold.</p>
+  <p>Squares show the name each person gave when they claimed them. A reserved square is held for 48 hours while payment is confirmed. The hidden name is revealed live once all 100 squares are sold.</p>
   <p><button class="link" id="orgBtn">Organiser</button></p>
 </div>
 <div id="selbar" class="selbar hide"><span id="selt"></span><button class="btn" id="selgo">Claim</button><button class="btn ghost" id="selclr">Clear</button></div>
@@ -121,7 +121,7 @@ function rpc(fn,args){
 }
 function load(){
   var p=org?rpc("shirt_admin_list",{p_pin:pin}).then(function(r){
-      if(r.error){org=false;pin="";throw new Error("auth")}
+      if(r.error){org=false;pin="";try{localStorage.removeItem("shirtpin")}catch(e){}$("orgBtn").textContent="Organiser";throw new Error("auth")}
       var now=Date.now();return r.rows.filter(function(x){return x.state==="paid"||new Date(x.held_until).getTime()>now})
     }):rpc("shirt_board");
   return p.then(function(list){
@@ -140,7 +140,7 @@ function render(){
     var b=document.createElement("button");
     b.className="sq"+(t?(t.state==="paid"?" taken":" held"):"")+(!t&&sel[i]?" sel":"");
     b.textContent=n;
-    if(t){var s=document.createElement("small");s.textContent=t.state==="paid"?t.name:(org?t.name+" (unpaid)":"reserved");b.appendChild(s)}
+    if(t){var s=document.createElement("small");s.textContent=t.state==="paid"?t.name:t.name+(org?" (unpaid)":" · reserved");b.appendChild(s)}
     b.onclick=function(){
       if(org) return orgSheet(i);
       if(t) return;
@@ -216,7 +216,7 @@ function orgLogin(){
     var p=$("pw").value;
     rpc("shirt_admin_list",{p_pin:p}).then(function(r){
       if(r.error){$("er").textContent="That passcode isn't right.";return}
-      pin=p;org=true;try{sessionStorage.setItem("shirtpin",p)}catch(e){}
+      pin=p;org=true;try{localStorage.setItem("shirtpin",p)}catch(e){}
       $("orgBtn").textContent="Exit organiser mode";hideSheet();load();
     }).catch(function(){$("er").textContent="Couldn't reach the board."});
   };
@@ -227,7 +227,7 @@ $("selgo").onclick=claimSheet;
 $("selclr").onclick=function(){sel={};render()};
 $("avail").onclick=function(){onlyFree=!onlyFree;this.textContent=onlyFree?"Show all":"Free only";render()};
 $("orgBtn").onclick=function(){
-  if(org){org=false;pin="";try{sessionStorage.removeItem("shirtpin")}catch(e){}this.textContent="Organiser";load();return}
+  if(org){org=false;pin="";try{localStorage.removeItem("shirtpin")}catch(e){}this.textContent="Organiser";load();return}
   orgLogin();
 };
 
@@ -236,7 +236,7 @@ for(var k=0;k<26;k++){var f=document.createElement("span");f.textContent="❄";f
 document.body.appendChild(snow);
 
 render();
-try{var sp=sessionStorage.getItem("shirtpin");if(sp){pin=sp;org=true;$("orgBtn").textContent="Exit organiser mode"}}catch(e){}
+try{var sp=localStorage.getItem("shirtpin");if(sp){pin=sp;org=true;$("orgBtn").textContent="Exit organiser mode"}}catch(e){}
 load();
 setInterval(function(){if(!document.hidden&&$("ov").classList.contains("hide"))load()},20000);
 })();
