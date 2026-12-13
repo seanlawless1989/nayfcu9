@@ -110,7 +110,7 @@ var NAMES=["Alpine","Coldsnap","Flake","Froston","Glissen","Icetide","Mistwyn","
 "Briskin","Drizzle","Frostel","Glacier","Iceloom","Lumi","Oros","Slushby","Snowmere","Wintershade",
 "Chiller","Eira","Frostley","Glindar","Icelyn","Lumiere","Permafrost","Snarlfrost","Snowwick","Wispin",
 "Chione","Eiskalt","Frostmoor","Glint","Icerik","Mistral","Polaric","Snevin","Tinselwin","Yulefinn"];
-var PRICE=2, PHONE="07549 376911", WA="https://wa.me/447549376911", PAY="https://monzo.me/payment-link/si6cwpifqaz5ij5t6zua2linzmlkddy";
+var PRICE=2, PAY="https://monzo.me/payment-link/si6cwpifqaz5ij5t6zua2linzmlkddy";
 var CFG=window.NAYFC_CONFIG||{}, API=(CFG.supabaseUrl||"")+"/rest/v1/rpc/";
 var $=function(id){return document.getElementById(id)};
 var rows={}, sel={}, org=false, pin="", onlyFree=false, loaded=false, busy=false;
@@ -172,7 +172,7 @@ function claimSheet(){
   show('<h2>Claim '+list.length+(list.length>1?' squares':' square')+'</h2><p><b>'+esc(names(list))+'</b><br>Total: <b>£'+(list.length*PRICE)+'</b></p>'+
     '<label for="nm">Your first name (shown on the board once paid)</label><input type="text" id="nm" maxlength="30" autocomplete="given-name">'+
     '<div class="err" id="er"></div><div class="row"><button class="btn" id="go">Reserve for 48 hours</button><button class="btn ghost" id="cl">Close</button></div>'+
-    '<p class="note">Reserving holds your squares so nobody else can take them. You then pay and text to confirm.</p>');
+    '<p class="note">Reserving holds your squares so nobody else can take them while you pay.</p>');
   $("cl").onclick=hideSheet;
   $("go").onclick=function(){
     var nm=$("nm").value.trim(); if(!nm){$("er").textContent="Please add your first name.";return}
@@ -190,14 +190,11 @@ function claimSheet(){
 
 function paySheet(list,nm){
   var total=list.length*PRICE;
-  var text="Hi Sean, I've reserved "+names(list)+" (£"+total+" in total). Name: "+nm;
   show('<h2>Reserved for 48 hours</h2><p><b>'+esc(names(list))+'</b> (£'+total+')</p>'+
     '<ol><li>Pay <b>£'+total+'</b> and put <b>'+esc(nm)+'</b> in the reference.<div class="row"><a class="btn" href="'+PAY+'" target="_blank" rel="noopener">Open payment link</a></div></li>'+
-    '<li>Text or message <b>'+PHONE+'</b> to confirm:<div class="msg" id="mtxt">'+esc(text)+'</div></li>'+
-    '<li>Once your payment lands, your squares turn solid on the board.</li></ol>'+
-    '<div class="row"><a class="btn" id="wa" href="'+WA+'?text='+encodeURIComponent(text)+'" target="_blank" rel="noopener">Open in WhatsApp</a><button class="btn ghost" id="cp">Copy message</button><button class="btn ghost" id="cl">Close</button></div><p class="note" id="cpn"></p>');
+    '<li>That\'s it! Once your payment lands, your squares turn solid on the board.</li></ol>'+
+    '<div class="row"><button class="btn ghost" id="cl">Close</button></div>');
   $("cl").onclick=hideSheet;
-  $("cp").onclick=function(){try{navigator.clipboard.writeText(text).then(function(){$("cpn").textContent="Copied."},function(){$("cpn").textContent="Couldn't copy, so please select the text above."})}catch(e){$("cpn").textContent="Couldn't copy, so please select the text above."}};
 }
 
 function orgSheet(i){
