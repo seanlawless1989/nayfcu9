@@ -1088,13 +1088,13 @@ a.maplink{color:var(--club);font-weight:700;text-decoration:none}a.maplink:hover
 .wk-st.yes{background:color-mix(in srgb,var(--win) 15%,transparent);color:var(--win)}.wk-st.no{background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
 .wk-st.maybe{background:color-mix(in srgb,var(--draw) 16%,transparent);color:var(--draw)}.wk-st.wkask{background:var(--gold);color:var(--goldInk)}
 .btabs{display:none}
-@media (max-width:760px){
+@media (max-width:760px),(pointer:coarse) and (max-width:1366px){
   body.bt-on{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}body.bt-on.bt-hide{padding-bottom:0}
   body.bt-on nav.tabs,body.bt-on .hm-home{display:none}
   body.bt-on .crest{width:56px}body.bt-on .mast .in{padding-block:12px 14px}
-  .btabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:1px solid var(--line);padding:0 4px env(safe-area-inset-bottom,0px);box-shadow:0 -4px 18px rgba(0,0,0,.08)}
+  .btabs{display:flex;justify-content:center;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:1px solid var(--line);padding:0 4px env(safe-area-inset-bottom,0px);box-shadow:0 -4px 18px rgba(0,0,0,.08)}
   .btabs[hidden]{display:none}
-  .btabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;min-height:60px;background:none;border:0;color:var(--muted);font:700 11px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .btabs button{flex:1;max-width:180px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;min-height:60px;background:none;border:0;color:var(--muted);font:700 11px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
   .btabs svg{width:24px;height:24px}
   .btabs button[aria-current="page"]{color:var(--club)}
   .btabs button[aria-current="page"] svg{background:rgb(var(--clubRGB) / .12);border-radius:10px;padding:2px 8px;width:42px;box-sizing:border-box;height:26px}
