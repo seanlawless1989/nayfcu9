@@ -170,7 +170,7 @@ function render(){btPaint();
   if(PRACTICE&&view!=="live"&&view!=="tl"){matches=matches.filter(m=>!m.practice);PRACTICE=null;if(LV&&LV.id==="practice")LV=null}
   if(setupPending()&&!canWrite&&view!=="login"){main.innerHTML=settingUpView();document.body.classList.toggle("ro",true);return}
   renderTicker();
-  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+parentHomeCard()+abBanner()+bdHomeCard()+myBadgeStrip()+fyHomeCard()+ntHomeCard()+evHomeCard()+homeView();
+  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+parentHomeCard()+abBanner()+bdHomeCard()+myBadgeStrip()+tuHomeCard()+fyHomeCard()+ntHomeCard()+evHomeCard()+homeView();
   else if(view==="setup")main.innerHTML=setupView();
   else if(view==="sponsors")main.innerHTML=sponsorsView();
   else if(view==="fund")main.innerHTML=fundView();
@@ -288,7 +288,7 @@ function btPaint(){let n=document.getElementById("btabs");if(!n){n=document.crea
   const h=tabs.map(([v,l])=>`<button data-view="${v}"${v===cur?' aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BT_SVG[v]}</svg><span>${l}</span></button>`).join("");if(n.innerHTML!==h)n.innerHTML=h}
 
 const HOME_ITEMS=[["matchday","📣","Matchday","The next game: when, where, kit and the squad"],["notices","📌","Noticeboard","News and notes from the coaches"],["fixtures","📅","Fixtures","Next games, kick-off times and venues"],["results",SP.ball,"Results","Every score, scorer and player of the match"],["reports","📝","Match reports","Write-ups from the coaches"],["players",/girl/i.test(PL)?"👧":/boy|lad/i.test(PL)?"👦":"🧒","Players",`${RUGBY?"Tries, points":"Goals"}, games and awards for each ${PL.replace(/s$/,"")}`],["medals","🏅","Medals",`Badges the ${PL} win across the season`],["cards","🃏","Player cards","A football card for every player"],["certs","📜","Certificates","Print one when a player reaches a level"],["alerts","🔔","Match alerts",`Kick-off, ${SP.goals} and full time on your phone`],["parents","👪","Parents","Sign in with your family code"],["app","📲","Get the app","On your home screen, like any other app"],["calendar","🗓️","Add to calendar","Every game in your phone's calendar"],["training","🏃","Training","When, where and what to bring"],["gallery","📸","Photos","Match-day photos and videos"],["honours","🏆","Honours","Trophies and tournaments we've won"],["review","📊","Season review","Records and milestones"],["opps","🆚","Opponents","Our record against every team"],["squad","👕","Squad","Players, coaches and shirt numbers"]];
-const HOME_COACH=[["new","➕","Add a match","Fixture or result"],["gfx","🎨","Graphics","Posts for Facebook and WhatsApp"],["book","📒","Sticker book","Print the season book"],["poster","🖼️","Season posters","Team and player posters to print"],["tnew","🏅","Tournament","Add a tournament day"],["evnew","🎉","Add an event","Party, presentation night, fundraiser"],["sponsors","🤝","Sponsors","Logos and links on the home page"],["fund","💷","Fundraiser","Sell squares on a virtual pitch"],["pom","🏅","Player of the month","Pick the star, make the poster"],["ratings","⭐","Player ratings","Scores out of 10, coaches only"],["splan","🗒️","Session plans","Plan training from the drills library"],["coaches","👥","Coaches","Who can do what"],["insights","📊","Data hub","Stats and charts, coaches only"],["birthdays","🎂","Birthdays","Reminders, coaches only"],["kit","📏","Kit sizes","Shirts, shorts and socks for ordering kit"],["cphotos","🔒","Coach photos","Private photos and videos, coaches only"],["share","📣","Tell another coach","Know a team that would like this? Send them a link"],["help","🛟","Help and changes","Ask for a fix or a change"]];
+const HOME_COACH=[["new","➕","Add a match","Fixture or result"],["tupd","📲","Send a team update","An alert to every family's phone"],["gfx","🎨","Graphics","Posts for Facebook and WhatsApp"],["book","📒","Sticker book","Print the season book"],["poster","🖼️","Season posters","Team and player posters to print"],["tnew","🏅","Tournament","Add a tournament day"],["evnew","🎉","Add an event","Party, presentation night, fundraiser"],["sponsors","🤝","Sponsors","Logos and links on the home page"],["fund","💷","Fundraiser","Sell squares on a virtual pitch"],["pom","🏅","Player of the month","Pick the star, make the poster"],["ratings","⭐","Player ratings","Scores out of 10, coaches only"],["splan","🗒️","Session plans","Plan training from the drills library"],["coaches","👥","Coaches","Who can do what"],["insights","📊","Data hub","Stats and charts, coaches only"],["birthdays","🎂","Birthdays","Reminders, coaches only"],["kit","📏","Kit sizes","Shirts, shorts and socks for ordering kit"],["cphotos","🔒","Coach photos","Private photos and videos, coaches only"],["share","📣","Tell another coach","Know a team that would like this? Send them a link"],["help","🛟","Help and changes","Ask for a fix or a change"]];
 function homeMenu(more){const tile=([v,ic,t,d],c)=>{if(v==="training"&&TR)d=`Every ${TR.day} ${clock(TR.start)}, ${TR.venue.split(",")[0]}`;if(v==="parents"&&myKids().length)d="Signed in for "+myKids().join(" and ");if(noScores())d=({results:"Every game and "+POTM,players:`Games and awards for each ${PL.replace(/s$/,"")}`,alerts:"Kick-off, half time and full time on your phone",opps:"Every team we play",review:"Appearances and milestones"})[v]||d;else if(NOSC)d=({results:"Every score and "+POTM,players:`Games and awards for each ${PL.replace(/s$/,"")}`})[v]||d;return `<button class="hm-tile${c}" data-view="${v}"><span class="ic">${ic}</span><b>${t}</b><span>${esc(d)}</span></button>`};
   const pics=GAL.filter(galOk),openPolls=POLLS.filter(pollOpen);
   if(openPolls.length||canWrite)HOME_ITEMS.some(x=>x[0]==="votes")||HOME_ITEMS.splice(4,0,["votes","🗳️","Votes",`${RUGBY?"Try":"Goal"} of the month and more`]);
@@ -5141,6 +5141,7 @@ document.addEventListener("click",async e=>{
     const {data,error}=await sb.from("training").upsert(row).select().single();if(error){t.disabled=false;toast("Couldn't save training. Try again.");return}TR=data;trEdit=null;toast("Training saved.");render();return}
   if(t.dataset.gfx){const m=matches.find(x=>x.id===t.dataset.mid);if(m){F=null;playerView=null;setView("gfx");await (await gfxReady()).loadMatch(m,t.dataset.gfx)}return}
   if(t.dataset.view==="share"){ttShare("home");return}
+  if(t.dataset.view==="tupd"){tuOpen();return}
   if(t.dataset.view){F=null;T=null;H=null;trEdit=null;playerView=null;oppView=null;parentNext=t.dataset.pnext||null;if(t.dataset.view==="new"){F=blankForm()}setView(t.dataset.view);return}
   if(t.dataset.edit||t.dataset.md){const id=t.dataset.edit||t.dataset.md;if(matches.some(x=>x.id===id))openMatch(id);return}
   if(t.id==="mdReportEdit"){mdWrite=true;render();const ta=$("#mdReport");if(ta){ta.focus();ta.scrollIntoView({block:"center"})}return}
@@ -5479,6 +5480,54 @@ function certsView(){const sq=players.filter(inGames).sort((a,b)=>a.name.localeC
         <div class="btns"><button class="btn gold" id="ctSave">Save levels</button><button class="btn ghost" id="ctCancel">Cancel</button><button class="btn ghost" id="ctReset">Back to the usual levels</button></div>`
       :`<p class="hint" style="margin:0">Games: ${ctN("apps").join(", ")||"off"} · ${SP.Goals}: ${ctN("goals").join(", ")||"off"}${RUGBY?"":` · Assists: ${ctN("assists").join(", ")||"off"}`}${SP.keeper?` · Clean sheets: ${ctN("cs").join(", ")||"off"}`:""} · Training: ${ctN("train").join(", ")||"off"}${!RUGBY&&L.hat?" · every hat-trick":""}${L.potm?` · every ${esc(POTM)}`:""}${L.pom?" · player of the month":""}${L.tour?" · tournament winners":""}</p>${CT_ON?`<div class="btns"><button class="btn ghost" id="ctEdit">Change the levels</button></div>`:""}`}</section>`:""}</div>`}
 
+// ---------- team update: a coach types a short message and sends it to every family's phone (14 Dec 2026) ----------
+// Two steps so it isn't sent by accident or too often: write it, then check how it looks on a phone and press Send.
+// It's saved as a noticeboard notice for every family (so it's on the site too, for a week) and pushed through
+// notify {notice}. Team-wide notices are capped at TU_MAX a day across all the coaches (it counts today's notices
+// for every family, so a noticeboard post counts too). Notes for one family aren't capped.
+const TU_MAX=3;let TU={step:"write",text:"",busy:false};
+const tuToday=()=>(NT||[]).filter(x=>!x.player&&new Date(x.created).toLocaleDateString("en-CA")===todayLocal()).length;
+const tuLeft=()=>Math.max(0,TU_MAX-tuToday());
+function tuSplit(s){s=String(s||"").replace(/\s+\n/g,"\n").trim();const one=s.replace(/\s+/g," ");if(one.length<=80&&!s.includes("\n"))return {title:one,body:""};
+  const first=((s.match(/^[^\n]*?[.!?](?=\s)|^[^\n]*/)||[""])[0]).trim();if(first.length>=4&&first.length<=80)return {title:first,body:s.slice(first.length).trim()};
+  return {title:one.slice(0,78).replace(/\s+\S*$/,"")+"…",body:s}}
+function tuBody(){const left=tuLeft(),who=esc(TEAM.name||"Your team");
+  if(!NT_ON)return `<div class="apbell">📲</div><div class="kick">Team updates</div>${cnOff("Team updates")}<div class="btns apbtns"><button class="btn ghost" data-tu="close">Close</button></div>`;
+  if(!CFG.vapidPublicKey)return `<div class="apbell">📲</div><div class="kick">Team updates</div><p class="hint">Phone alerts aren't switched on for this team yet, so a team update can't be sent. Ask ${esc(TEAM.supportName||"Touchline Tales")} to turn them on.</p><div class="btns apbtns"><button class="btn ghost" data-tu="close">Close</button></div>`;
+  if(TU.step==="done")return `<div class="apbell">✅</div><div class="kick">Sent</div><p>${esc(TU.msg||"")}</p><p class="hint">It's on the Noticeboard too, for a week.</p><div class="btns apbtns"><button class="btn gold" data-tu="close">Done</button><button class="btn ghost" data-tu="board">See the Noticeboard</button></div>`;
+  if(!left&&TU.step!=="done")return `<div class="apbell">⏸️</div><div class="kick">That's ${TU_MAX} today</div><p>The team has had ${TU_MAX} updates today, which is the most we send in a day so families keep their alerts switched on.</p><p class="hint">You can still put it on the Noticeboard without a push, or send it tomorrow. A note for one family isn't limited.</p><div class="btns apbtns"><button class="btn gold" data-tu="board">Open the Noticeboard</button><button class="btn ghost" data-tu="close">Close</button></div>`;
+  if(TU.step==="check"){const p=tuSplit(TU.text),b=p.body.length>170?p.body.slice(0,168).replace(/\s+\S*$/,"")+"…":p.body;
+    return `<div class="kick">Step 2 of 2: check it</div><p class="apnext">This is how it will look on families' phones:</p>
+      <div class="tuphone"><div class="tuhd"><img src="${CREST}" alt=""><span>${who}</span><em>now</em></div><b>📣 ${esc(p.title)}</b><span>${esc(b||`From the ${TEAM.name||"team"} coaches.`)}</span></div>
+      <p class="hint" style="text-align:left">It goes to every phone with alerts on for ${who}, and goes on the Noticeboard for a week. You can't take a push back once it's sent. ${left-1?`After this, ${left-1} more can go today.`:"This is the last one that can go today."}</p>
+      <div class="btns apbtns"><button class="btn gold" data-tu="send"${TU.busy?" disabled":""}>${TU.busy?"Sending…":"📲 Send to families now"}</button><button class="btn ghost" data-tu="back"${TU.busy?" disabled":""}>Back to change it</button></div>`}
+  return `<div class="kick">📲 Send a team update</div><p class="apnext" style="font-weight:400">Step 1 of 2: write it. It goes to every family's phone as an alert.</p>
+    <label class="f" style="text-align:left">Your update<textarea id="tuText" rows="4" maxlength="300" placeholder="e.g. Training is off tonight, the pitch is frozen. See you Saturday!">${esc(TU.text)}</textarea></label>
+    <p class="hint" style="text-align:left;margin:4px 0 0"><span id="tuCount">${TU.text.length}</span>/300 · First names only. ${left} of ${TU_MAX} team updates left today.</p>
+    <div class="btns apbtns"><button class="btn gold" data-tu="next">Next: check it</button><button class="btn ghost" data-tu="close">Cancel</button></div>`}
+function tuHomeCard(){if(!canWrite||!crCan("tupd")||!NT_ON||!CFG.vapidPublicKey)return "";
+  return `<section class="card tucard"><div><b>📲 Send a team update</b><span class="hint">Type a message and it goes to every family's phone as an alert.</span></div><button class="btn gold" data-view="tupd">Write one</button></section>`}
+async function tuOpen(){TU={step:"write",text:"",busy:false};if(NT===null&&sb)await loadNotices();tuShow();const ta=document.querySelector("#tuText");if(ta)ta.focus()}
+function tuShow(){let el=document.querySelector(".tupop");
+  if(!el){el=document.createElement("div");el.className="mdpop alpop tupop";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Send a team update");
+    el.innerHTML=`<div class="mdpop-in"><button class="apx" data-tu="close" aria-label="Close">✕</button><div class="tubody"></div></div>`;document.body.appendChild(el);
+    el.addEventListener("click",e=>{if(e.target===el){if(!TU.busy&&!TU.text)el.remove();return}const b=e.target.closest("[data-tu]");if(b)tuAct(b.dataset.tu)});
+    el.addEventListener("input",e=>{if(e.target.id==="tuText"){TU.text=e.target.value;const c=el.querySelector("#tuCount");if(c)c.textContent=TU.text.length}})}
+  el.querySelector(".tubody").innerHTML=tuBody()}
+async function tuAct(a){const el=document.querySelector(".tupop");
+  if(a==="close"){if(TU.busy)return;if(el)el.remove();if(TU.step==="done"&&view==="home")render();return}
+  if(a==="board"){if(el)el.remove();setView("notices");return}
+  if(a==="back"){TU.step="write";tuShow();return}
+  if(a==="next"){TU.text=String(TU.text||"").trim();if(TU.text.length<3){toast("Type your update first.");return}TU.step="check";tuShow();return}
+  if(a==="send"){if(TU.busy)return;await loadNotices();if(!tuLeft()){TU.step="write";tuShow();return}
+    const p=tuSplit(TU.text),exp=new Date(Date.now()+7*864e5).toLocaleDateString("en-CA"),
+      row={id:`${Date.now().toString(36)}-update`,kind:"news",title:p.title,body:p.body,player:null,expires:exp,pinned:false,author:myCoachEmail(),created:new Date().toISOString()};
+    TU.busy=true;tuShow();const {error}=await sb.from("team_notices").insert(row);
+    if(error){TU.busy=false;tuShow();toast("Couldn't send it. Check your signal and try again.");return}
+    const r=await alSend({notice:row.id});TU.busy=false;await loadNotices();
+    TU.msg=r==null?"It's on the Noticeboard, but the phone alert didn't go. Try again in a minute, or let us know if it keeps happening.":r>0?`Your update went to ${r} phone${r===1?"":"s"}.`:"It's on the Noticeboard. No phones have alerts on yet, so there was no one to send it to.";
+    TU.step="done";tuShow();return}}
+
 // ---------- noticeboard: announcements from the coaches, with a push to phones (25 Nov 2026) ----------
 // public.team_notices (supabase/44_coach_extras.sql). A note for everyone shows on the home page and the Noticeboard
 // for anyone who opens the site; a note for one family only reaches the coaches and the phones signed in with that
@@ -5495,7 +5544,7 @@ function ntHomeCard(){if(!NT_ON||!NT)return "";const L=NT.filter(ntLive).sort((a
   return `<section class="card ntcard"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">📌 Noticeboard</h3><button class="mini" data-view="notices">All notices</button></div>${L.map(x=>ntRow(x,false)).join("")}</section>`}
 function noticesView(){if(!NT_ON)return `<div class="stack"><section class="card"><h2 style="margin-top:0">📌 Noticeboard</h2>${canWrite?cnOff("The noticeboard"):`<p class="hint">No notices yet.</p>`}</section></div>`;
   if(ntEdit&&canWrite)return ntForm();const live=NT.filter(ntLive).sort((a,b)=>(b.pinned-a.pinned)||b.created.localeCompare(a.created)),old=NT.filter(x=>!ntLive(x));
-  return `<div class="stack"><section class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📌 Noticeboard</h2>${canWrite&&crCan("notice")?`<button class="btn gold" id="ntNew">Write a notice</button>`:""}</div>
+  return `<div class="stack"><section class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📌 Noticeboard</h2>${canWrite&&crCan("notice")?`<div class="btns" style="margin:0"><button class="btn gold" data-view="tupd">📲 Send a team update</button><button class="btn ghost" id="ntNew">Write a notice</button></div>`:""}</div>
     <p class="hint" style="margin:6px 0 0">${canWrite?"Everything here is from the coaches. Notes for everyone are on the site for anyone with the link; a note for one family only reaches that family.":`News from the coaches.${myKids().length?"":` Notes just for your family show here once you sign in with your family code.`} Turn on <button class="mini" data-view="alerts">🔔 Match alerts</button> to get them on your phone.`}</p></section>
     ${live.length?`<section class="card">${live.map(x=>ntRow(x,true)).join("")}</section>`:`<div class="card empty">No notices right now.</div>`}
     ${old.length?`<details class="card"><summary>Older notices (${old.length})</summary>${old.map(x=>ntRow(x,true)).join("")}</details>`:""}</div>`}
@@ -5665,7 +5714,7 @@ const CR_ROLES={manager:["🎖️","Manager","Everything, including the coaches 
 const crMine=()=>(myCoachRow().role||"coach"),crHasMgr=()=>CTEAM.some(c=>c.role==="manager");
 function crCan(what){if(!canWrite)return false;if(!crHasMgr())return true;const r=crMine();if(r==="manager")return true;
   if(["setup","sponsors","fund","roles"].includes(what))return false;
-  if(r==="assistant"&&["new","tnew","delete","players","notice","pom","kit","invite"].includes(what))return false;return true}
+  if(r==="assistant"&&["new","tnew","delete","players","notice","tupd","pom","kit","invite"].includes(what))return false;return true}
 function coachesView(){if(!canWrite)return `<div class="card empty">This page is for coaches.</div>`;
   const mgr=crHasMgr(),can=!mgr||crMine()==="manager",byRole=r=>CTEAM.filter(c=>(c.role||"coach")===r);
   return `<div class="stack"><section class="card"><h2 style="margin-top:0">👥 Coaches and permissions</h2>
@@ -5702,7 +5751,11 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button");i
   if(d.ntdel){if(!confirm("Delete this notice?"))return;const {error}=await sb.from("team_notices").delete().eq("id",d.ntdel);if(error){toast("Couldn't delete it.");return}NT=NT.filter(x=>x.id!==d.ntdel);toast("Notice deleted.");render();return}
   if(d.ntpin){const x=NT.find(y=>y.id===d.ntpin);if(!x)return;const {error}=await sb.from("team_notices").update({pinned:!x.pinned}).eq("id",x.id);if(error){toast("Couldn't change it.");return}x.pinned=!x.pinned;render();return}
   if(t.id==="ntSave"){ntRead();const f=ntEdit;if(!f.title){toast("Add a headline.");return}if(!f.player&&!crCan("notice")){toast("Only the manager or coaches can post to every family.");return}
-    const push=$("#ntPush")&&$("#ntPush").checked,row={id:f.id||`${Date.now().toString(36)}-${(f.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"note").slice(0,30)}`,kind:f.kind,title:f.title,body:f.body,player:f.player,expires:f.expires,pinned:!!f.pinned,author:myCoachEmail()};
+    let push=$("#ntPush")&&$("#ntPush").checked;
+    // a push to every family: same daily cap and a second "are you sure" step as Send a team update
+    if(push&&!f.player){if(!f.id&&!tuLeft()){if(!confirm(`The team has had ${TU_MAX} updates today, the most we send in a day. Post it on the Noticeboard without a phone alert?`))return;push=false}
+      else if(!confirm("Send this to every family's phone now? You can't take an alert back once it's sent."))return}
+    const row={id:f.id||`${Date.now().toString(36)}-${(f.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"note").slice(0,30)}`,kind:f.kind,title:f.title,body:f.body,player:f.player,expires:f.expires,pinned:!!f.pinned,author:myCoachEmail()};
     ntBusy=true;render();const {error}=await sb.from("team_notices").upsert(row);ntBusy=false;if(error){toast("Couldn't save the notice. Try again.");render();return}
     await loadNotices();ntEdit=null;let msg="Notice posted.";if(push){const r=await alSend({notice:row.id});msg=r==null?"Notice posted. (Phone alerts aren't switched on for this team, so it's on the site only.)":r>0?`Notice posted and sent to ${r} phone${r===1?"":"s"}.`:"Notice posted. No phones with alerts on to send it to yet."}
     toast(msg);render();return}
