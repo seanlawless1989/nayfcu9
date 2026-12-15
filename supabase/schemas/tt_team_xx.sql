@@ -2490,3 +2490,48 @@ language sql stable security definer set search_path = tt_team_xx as $$
 $$;
 revoke execute on function tt_team_xx.my_training_attendance() from public, anon;
 grant execute on function tt_team_xx.my_training_attendance() to authenticated;
+
+-- ===================== 52_family_messages.sql =====================
+-- Messages between a family and the team's coaches (15 Dec 2026). Safe to re-run.
+-- One conversation per child. A phone signed in with that child's family code can read it and write as the family;
+-- every coach of the team can read it and reply. Never one coach alone with one family: all the coaches see it all.
+-- Nobody else can read it (not the public, not other families). Coaches can delete a message.
+-- The notify function sends a push for a new message: {msg: <id>} (to the coaches, or to that family's phones).
+create table if not exists tt_team_xx.family_messages(
+  id         bigint generated always as identity primary key,
+  player     text not null check (length(btrim(player)) between 1 and 60),
+  from_coach boolean not null default false,
+  author     text not null default '' check (length(author) <= 120),
+  body       text not null check (length(btrim(body)) between 1 and 1000),
+  created    timestamptz not null default now()
+);
+create index if not exists family_messages_player_created on tt_team_xx.family_messages(player, created);
+alter table tt_team_xx.family_messages enable row level security;
+drop policy if exists "messages read" on tt_team_xx.family_messages;
+create policy "messages read" on tt_team_xx.family_messages for select to authenticated
+  using (tt_team_xx.is_coach() or tt_team_xx.is_parent_of(player));
+drop policy if exists "messages family write" on tt_team_xx.family_messages;
+create policy "messages family write" on tt_team_xx.family_messages for insert to authenticated
+  with check (not from_coach and author = '' and not tt_team_xx.is_coach() and tt_team_xx.is_parent_of(player));
+drop policy if exists "messages coach write" on tt_team_xx.family_messages;
+create policy "messages coach write" on tt_team_xx.family_messages for insert to authenticated
+  with check (from_coach and tt_team_xx.is_coach() and author = lower(coalesce(auth.jwt() ->> 'email', '')));
+drop policy if exists "messages coach delete" on tt_team_xx.family_messages;
+create policy "messages coach delete" on tt_team_xx.family_messages for delete to authenticated using (tt_team_xx.is_coach());
+revoke all on tt_team_xx.family_messages from anon, public, authenticated;
+grant select, delete on tt_team_xx.family_messages to authenticated;
+grant insert (player, from_coach, author, body) on tt_team_xx.family_messages to authenticated;
+
+-- phones of the team's coaches (signed in by email), for a new message from a family
+create or replace function tt_team_xx.msg_coach_targets()
+returns table(endpoint text, p256dh text, auth text)
+language sql stable security definer set search_path = tt_team_xx as $$
+  select distinct s.endpoint, s.p256dh, s.auth from tt_team_xx.push_subs s
+  join auth.users u on u.id = s.uid
+  where exists (select 1 from tt_team_xx.coaches c where c.email = lower(u.email));
+$$;
+revoke all on function tt_team_xx.msg_coach_targets() from public, anon, authenticated;
+
+-- coaches can switch family messages off for their team (team_prefs 'msgs' = {"off": true})
+alter table tt_team_xx.team_prefs drop constraint if exists team_prefs_k_check;
+alter table tt_team_xx.team_prefs add constraint team_prefs_k_check check (k in ('certs', 'msgs'));
