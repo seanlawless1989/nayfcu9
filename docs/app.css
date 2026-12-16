@@ -1111,3 +1111,12 @@ a.maplink{color:var(--club);font-weight:700;text-decoration:none}a.maplink:hover
 .tuphone b{display:block;line-height:1.25}.tuphone>span{display:block;margin-top:2px;white-space:pre-wrap;line-height:1.3}
 .tucard{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tucard>div{min-width:0}.tucard b{display:block}.tucard .hint{display:block;margin-top:2px}.tucard .btn{flex:none}
+/* messages between families and coaches (15 Dec 2026) */
+.mxlist{display:flex;flex-direction:column;gap:8px}
+.mxb{max-width:85%;align-self:flex-start;background:var(--bg,#f2f2f5);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 10px}
+.mxb.me{align-self:flex-end;background:color-mix(in srgb,var(--gold) 22%,var(--card));border-radius:14px 14px 4px 14px}
+.mxb .mxw{font-size:12px;color:var(--muted);margin-bottom:2px}.mxb .mxt{white-space:pre-wrap;overflow-wrap:anywhere}
+.mxb .mxdel{border:0;background:none;color:var(--muted);font-size:12px;padding:4px 0 0;cursor:pointer;text-decoration:underline}
+.mxrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;color:inherit;font:inherit;cursor:pointer}
+.mxrow:last-child{border-bottom:0}.mxrow span{grid-column:1;color:var(--muted);font-size:14px}.mxrow em{grid-row:1;grid-column:2;font-style:normal;font-size:12px;color:var(--muted)}
+#mxText{width:100%;font:inherit}
