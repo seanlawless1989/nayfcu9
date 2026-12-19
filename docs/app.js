@@ -81,6 +81,13 @@ let tournaments=[], honours=[], T=null, H=null;
 let matches=[], players=[], view="home", season=null, editing=null, playerView=null, oppView=null;
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const LONGM=["January","February","March","April","May","June","July","August","September","October","November","December"];
+// Dates are shown the UK way, DD/MM/YYYY (Sean, 19 Dec 2026). ukDate("2026-12-20") = "20/12/2026",
+// ukDate(x,{weekday:"short"}) = "Sun 20/12/2026", {weekday:"long"} = "Sunday 20/12/2026", {year:false} = "20/12".
+const WDS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],WDL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function ukDate(v,o){if(v==null||v==="")return"";o=o||{};const d=v instanceof Date?v:new Date(/^\d{4}-\d\d-\d\d$/.test(String(v))?v+"T12:00:00":v);if(isNaN(d))return"";
+  const p=n=>String(n).padStart(2,"0"),s=p(d.getDate())+"/"+p(d.getMonth()+1)+(o.year===false?"":"/"+d.getFullYear());
+  return o.weekday?(o.weekday==="long"?WDL:WDS)[d.getDay()]+" "+s:s}
+window.ukDate=ukDate;
 
 function seasonOf(iso){if(!iso)return"";const y=+iso.slice(0,4),m=+iso.slice(5,7);const s=m>=7?y:y-1;return `${s}-${String((s+1)%100).padStart(2,"0")}`}
 function todaySeason(){const d=new Date();return seasonOf(d.toISOString().slice(0,10))}
@@ -124,7 +131,7 @@ async function saveBadge(name,file){try{const img=await shrinkBadge(file);const 
 const tLogo=t=>t&&BADGES["t:"+t.id]||null;
 async function saveTLogo(id,file){const t=tournaments.find(x=>x.id===id);if(!t)return;try{const img=await shrinkBadge(file);const {error}=await sb.from("badges").upsert({key:"t:"+id,name:t.name||"Tournament",img});if(error)throw error;BADGES["t:"+id]=img;toast(`Logo saved for ${t.name||"the tournament"}.`);render()}catch(e){toast("Couldn't save that logo. Try a PNG or JPG.")}}
 function meetings(opp,before){return sortMatches(matches.filter(m=>result(m)&&sameOpp(m.opp,opp)&&(!before||m.date<before))).reverse()}
-function scChip(m){const r=result(m);return `<span class="sc-chip ${r}" title="${esc(m.date)} ${esc(m.comp||"")}">${r} ${m.us}–${m.them}</span>`}
+function scChip(m){const r=result(m);return `<span class="sc-chip ${r}" title="${esc(ukDate(m.date))} ${esc(m.comp||"")}">${r} ${m.us}–${m.them}</span>`}
 window.H2H=opp=>meetings(opp,new Date().toISOString().slice(0,10));
 function assistsOf(m){return m.assists||{}}
 const ASSISTS_FROM=TEAM.assistsFrom||"2000-01";
@@ -240,7 +247,7 @@ function tHeroHtml(t){const d=new Date(t.date+"T12:00:00");const days=Math.max(0
   const cd=days===0?"Today":days===1?"Tomorrow":`In ${days} days`;
   return `<section class="hero"><div class="kick">Next up · Tournament</div>
     <div class="vs"><div class="side"><img src="${CREST}" alt=""><span>${esc(TEAM.name)}</span></div><div class="mid"><b>🏆</b><span>Tournament</span></div><div class="side">${tLogo(t)?`<img src="${tLogo(t)}" alt="">`:`<span class="ini">${esc(ini)}</span>`}<span>${esc(t.name||"Tournament")}</span></div></div>
-    <div class="meta"><span class="pill cd">${cd}</span><span class="pill">${tDays(t).length>1?esc(tRange(t,true)):d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"long"})}</span>${t.venue?`<a class="pill" href="${tMaps(t)}" target="_blank" rel="noopener">📍 ${esc(t.venue)} · Map</a>`:""}${TMD(t).meet?`<span class="pill">🕘 Meet ${esc(TMD(t).meet)}</span>`:""}${TMD(t).kit?`<span class="pill">👕 ${esc(kitLabel(TMD(t).kit))}</span>`:""}${tWx(t)?`<span class="pill">${esc(tWx(t))}</span>`:""}</div>
+    <div class="meta"><span class="pill cd">${cd}</span><span class="pill">${tDays(t).length>1?esc(tRange(t,true)):ukDate(d,{weekday:"short"})}</span>${t.venue?`<a class="pill" href="${tMaps(t)}" target="_blank" rel="noopener">📍 ${esc(t.venue)} · Map</a>`:""}${TMD(t).meet?`<span class="pill">🕘 Meet ${esc(TMD(t).meet)}</span>`:""}${TMD(t).kit?`<span class="pill">👕 ${esc(kitLabel(TMD(t).kit))}</span>`:""}${tWx(t)?`<span class="pill">${esc(tWx(t))}</span>`:""}</div>
     ${TMD(t).notice?`<div class="hpv">📣 ${esc(TMD(t).notice)}</div>`:""}<div class="hpv">${tSquad(t).length?`Squad: ${esc(tSquad(t).join(", "))}. `:""}${esc(tTeamsLine(t))}${tGames(t).length?"Games and kick-off times are on the Fixtures page.":"We're entered. Games and kick-off times to follow."}${t.notes?` ${esc(clip(t.notes,140))}`:""}</div>
     ${canWrite||!tSquad(t).length?heroAv("t:"+t.id):""}<div class="btns"><button class="btn gold" data-tour="${esc(t.id)}">🏆 Tournament details</button><button class="btn ghost" data-view="alerts">🔔 Match alerts</button></div></section>`}
 function heroHtml(){const live=liveNow().find(m=>m.live.status!=="ft");const nm=live?null:nextFixture(),tn=live?null:nextTournament(nm&&nm.date);if(tn)return tHeroHtml(tn);const m=live||nm;if(!m)return "";
@@ -252,7 +259,7 @@ function heroHtml(){const live=liveNow().find(m=>m.live.status!=="ft");const nm=
   const cd=live?"🔴 Live now":days===0?"Today":days===1?"Tomorrow":`In ${days} days`;
   return `<section class="hero"><div class="kick">${live?"Live now":"Next match"} · ${esc(compName(m.comp||""))}</div>
     <div class="vs">${home?us:them}${mid}${home?them:us}</div>
-    <div class="meta"><span class="pill cd">${cd}</span><span class="pill">${d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"long"})}</span>${!live&&MDX(m).meet?`<span class="pill">🕘 Meet ${esc(MDX(m).meet)}</span>`:""}${!live&&MDX(m).kit&&kitLabel(MDX(m).kit)?`<span class="pill">👕 ${esc(kitLabel(MDX(m).kit))}</span>`:""}${m.venue?(live?`<span class="pill">📍 ${esc(m.venue)}</span>`:`<a class="pill" href="${mapsUrl(m)}" target="_blank" rel="noopener">📍 ${esc(m.venue)} · Map</a>`):""}${m.ha==="A"||m.ha==="H"?`<span class="pill">${m.ha==="A"?"Away":"Home"}</span>`:m.venue?"":`<span class="pill">Venue TBC</span>`}${!live&&wxText(m)?`<span class="pill">${esc(wxText(m))}</span>`:""}</div>
+    <div class="meta"><span class="pill cd">${cd}</span><span class="pill">${ukDate(d,{weekday:"short"})}</span>${!live&&MDX(m).meet?`<span class="pill">🕘 Meet ${esc(MDX(m).meet)}</span>`:""}${!live&&MDX(m).kit&&kitLabel(MDX(m).kit)?`<span class="pill">👕 ${esc(kitLabel(MDX(m).kit))}</span>`:""}${m.venue?(live?`<span class="pill">📍 ${esc(m.venue)}</span>`:`<a class="pill" href="${mapsUrl(m)}" target="_blank" rel="noopener">📍 ${esc(m.venue)} · Map</a>`):""}${m.ha==="A"||m.ha==="H"?`<span class="pill">${m.ha==="A"?"Away":"Home"}</span>`:m.venue?"":`<span class="pill">Venue TBC</span>`}${!live&&wxText(m)?`<span class="pill">${esc(wxText(m))}</span>`:""}</div>
     ${!live&&h.length?`<div class="h2hrow">Last time: ${h.slice(0,3).map(scChip).join(" ")}</div>`:""}
     ${!live&&hasPreview(m)?`<div class="hpv"><b>Match preview:</b> ${esc(clip(m.preview,170))}</div>`:""}
     ${live?"":heroAv(avKey(m))}<div class="btns">${live?`<button class="btn gold" data-tl="${esc(m.id)}">Follow live</button>`:hasPreview(m)?`<button class="btn gold" data-md="${esc(m.id)}">📰 Read preview</button>`:""}${days<=1||live?`<button class="btn gold" data-mday="${esc(m.id)}">📣 Matchday</button>`:""}<button class="btn ghost" data-view="alerts">🔔 Match alerts</button></div></section>`}
@@ -387,10 +394,9 @@ const tEnd=t=>t.end_date&&t.end_date>(t.date||"")?t.end_date:t.date||"";
 const nextDay=iso=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)};
 function tDays(t){const out=[];for(let d=t.date;d&&d<=tEnd(t)&&out.length<14;d=nextDay(d))out.push(d);return out}
 // "14 Jun", "14–15 Jun" or "30 May – 1 Jun"; long adds full month names and the year
-function tRange(t,long){if(!t.date)return"";const M=long?LONGM:MONTHS,a=new Date(t.date+"T12:00:00"),b=new Date(tEnd(t)+"T12:00:00"),y=long?" "+b.getFullYear():"";
-  if(t.date===tEnd(t))return `${a.getDate()} ${M[a.getMonth()]}${y}`;
-  return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${M[b.getMonth()]}${y}`:`${a.getDate()} ${M[a.getMonth()]} – ${b.getDate()} ${M[b.getMonth()]}${y}`}
-const dayLabel=iso=>(d=>`${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`)(new Date(iso+"T12:00:00"));
+function tRange(t,long){if(!t.date)return"";const a=t.date,b=tEnd(t);
+  if(a===b)return ukDate(a);return ukDate(a,{year:a.slice(0,4)===b.slice(0,4)?false:true})+" – "+ukDate(b)}
+const dayLabel=iso=>ukDate(iso,{weekday:"short"});
 // Teams entered in a tournament: [{name,group}]. group "" means the groups haven't been drawn yet.
 const GROUPS=["A","B","C","D","E","F","G","H"];
 const tTeams=t=>(Array.isArray(t&&t.teams)?t.teams:[]).filter(x=>x&&x.name);
@@ -596,7 +602,7 @@ function fCoach(){const st=FSTRIPE||{},f=fEdit||(FUND?{title:FUND.title,about:FU
     ${sold?`<p class="hint">Prices and pitch size are fixed once squares are sold.</p>`:""}
     <div class="btns"><button class="btn gold" id="fSave"${fBusy?" disabled":""}>${FUND?"Save":"Save as a draft"}</button>${FUND&&FUND.status==="draft"?`<button class="btn" id="fLiveOn">Go live</button>`:""}${FUND&&FUND.status==="live"?`<button class="btn ghost" id="fClose">End the fundraiser</button>`:""}${FUND&&FUND.status==="closed"?`<button class="btn ghost" id="fNew">Start a new one</button>`:""}</div></section>
   ${paid.length?`<section class="card"><h3 style="margin-top:0">Supporters (${paid.filter(s=>s.state==="paid").length})</h3><p class="hint">Emails are for the coaches only, to say thank you. A refund gives the supporter all their money back, our fee included.</p>
-    ${(fAllRows?paid:paid.slice(0,10)).map(s=>`<div class="fd-row"><div style="flex:1 1 180px;min-width:0"><b>${esc(s.name)}</b>${s.anon?" <span class=\"hint\">(shows as Anonymous)</span>":""}${s.hidden?" <span class=\"hint\">(hidden)</span>":""}<div class="hint">${s.idx==null?"No square: refund this one":"Square "+(Math.floor(s.idx/FUND.cols)+1)+"-"+(s.idx%FUND.cols+1)}${s.gold?" ⭐":""} · ${fMoney(s.amount||0)} · ${new Date(s.paid_at||s.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${s.email?" · "+esc(s.email):""}</div></div>
+    ${(fAllRows?paid:paid.slice(0,10)).map(s=>`<div class="fd-row"><div style="flex:1 1 180px;min-width:0"><b>${esc(s.name)}</b>${s.anon?" <span class=\"hint\">(shows as Anonymous)</span>":""}${s.hidden?" <span class=\"hint\">(hidden)</span>":""}<div class="hint">${s.idx==null?"No square: refund this one":"Square "+(Math.floor(s.idx/FUND.cols)+1)+"-"+(s.idx%FUND.cols+1)}${s.gold?" ⭐":""} · ${fMoney(s.amount||0)} · ${ukDate(s.paid_at||s.created)}${s.email?" · "+esc(s.email):""}</div></div>
       ${s.state==="refunded"?`<span class="fd-pill">Refunded</span>`:`${s.hidden?`<button class="mini" data-fshow="${s.id}">Show</button>`:`<button class="mini" data-fhide="${s.id}">Hide</button>`}<button class="mini" data-frefund="${s.id}">Refund</button>`}</div>`).join("")}
     <div class="btns" style="margin-top:10px">${paid.length>10&&!fAllRows?`<button class="btn ghost" id="fAll">Show all ${paid.length}</button>`:""}<button class="btn ghost" id="fCopy">Copy the list</button></div></section>`:""}`}
 function fRead(){const v=id=>{const el=document.getElementById(id);return el?el.value:null};
@@ -904,7 +910,7 @@ function avTarget(id){const m=matches.find(x=>x.id===id);if(m)return m;const t=S
   if(t)return {id:"t:"+t.id,date:t.date,opp:"",tourn:t,venue:t.venue||"",squad:tSquad(t)};
   const ev=String(id||"").startsWith("e:")?evFind(id.slice(2)):null;   // a team event (supabase/46_team_events.sql)
   return ev?{id:"e:"+ev.id,date:ev.date,opp:"",ev,venue:ev.venue||"",ko:"",squad:[]}:null}
-const avWhen=m=>m.tourn&&tDays(m.tourn).length>1?tRange(m.tourn,true):new Date(m.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+const avWhen=m=>m.tourn&&tDays(m.tourn).length>1?tRange(m.tourn,true):ukDate(m.date+"T12:00:00",{weekday:"long"});
 const avWhat=m=>m.ev?`${evIc(m.ev)} ${m.ev.title}${evTime(m.ev)?`, ${evTime(m.ev)}`:""}`:m.tourn?`🏆 ${m.tourn.name||"Tournament"}`:`${m.ha==="A"?"at ":"v "}${m.opp}`;
 const tAvOpen=t=>!!t&&tEnd(t)>=todayLocal();
 // a tournament game's own answers if a coach set any, otherwise the tournament's
@@ -1016,7 +1022,7 @@ async function pickRefresh(){await loadAvail();if(view!=="pick")return;if(PICK&&
 function pickTView(t){const a=AV[pickMatch]||{};const roster=players.filter(inGames).sort((x,y)=>(+x.num||99)-(+y.num||99));
   if(!PICK||PICK.id!==pickMatch)PICK={id:pickMatch,saved:tSquad(t).length>0,set:new Set(tSquad(t).length?tSquad(t):roster.filter(p=>a[p.name]!=="no").map(p=>p.name))};
   const d=new Date(t.date+"T12:00:00");
-  return `<section class="card stack"><h2>Pick the tournament squad</h2><p><b>🏆 ${esc(t.name||"Tournament")}</b>, ${tDays(t).length>1?esc(tRange(t,true)):d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}${t.venue?` · ${esc(t.venue)}`:""}</p>
+  return `<section class="card stack"><h2>Pick the tournament squad</h2><p><b>🏆 ${esc(t.name||"Tournament")}</b>, ${tDays(t).length>1?esc(tRange(t,true)):ukDate(d,{weekday:"long"})}${t.venue?` · ${esc(t.venue)}`:""}</p>
   <p class="hint">Tick who's going. Parents see the squad on the tournament card, every game you add to the tournament starts with these players, and Live match uses them on the day. Parents' answers for the tournament are shown where they've replied.</p>
 ${pickList(roster,a)}
   ${tSquadOpen(t)?`<label class="row" style="cursor:pointer"><span><input type="checkbox" id="pickAlert" checked style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">📣 Send a squad alert to parents' phones</span></label><p class="hint">Only sent when the squad is new or has changed since the last alert.</p>`:""}
@@ -1034,7 +1040,7 @@ function pickView(){const pt=pickTourn();if(pt)return pickTView(pt);if(String(pi
   const ts=m.tournament_id?tSquad(tournaments.find(t=>t.id===m.tournament_id)):[];
   if(!PICK||PICK.id!==m.id)PICK={id:m.id,saved:!!(m.squad&&m.squad.length||ts.length),set:new Set(m.squad&&m.squad.length?m.squad:ts.length?ts:roster.filter(p=>a[p.name]!=="no").map(p=>p.name))};
   const d=new Date(m.date+"T12:00:00");
-  return `<section class="card stack"><h2>Pick the squad</h2><p><b>${m.ha==="A"?"at ":"v "}${esc(m.opp)}</b>, ${d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}${m.ko?` · ${esc(m.ko)} KO`:""}</p>
+  return `<section class="card stack"><h2>Pick the squad</h2><p><b>${m.ha==="A"?"at ":"v "}${esc(m.opp)}</b>, ${ukDate(d,{weekday:"long"})}${m.ko?` · ${esc(m.ko)} KO`:""}</p>
   <p class="hint">Tick who's in the squad. Live match will use exactly these players on the day, and the squad post will use them too. Parents' answers are shown where they've replied${m.tournament_id?" (their answer for the whole tournament)":""}.</p>
 ${pickList(roster,a,avk)}
   ${pickAlertable(m)?`<label class="row" style="cursor:pointer"><span><input type="checkbox" id="pickAlert" checked style="width:20px;height:20px;vertical-align:-4px;margin-right:8px">📣 Send a squad alert to parents' phones</span></label><p class="hint">Only sent when the squad is new or has changed since the last alert.</p>`:""}
@@ -1106,7 +1112,7 @@ function mdayPick(){const t=todayLocal(),live=liveNow().find(m=>m.live.status!==
   return nx&&(new Date(nx.date)-new Date(t))<=864e5?nx:recent[recent.length-1]||nx}
 function matchdayView(){const m=matches.find(x=>x.id===mdayMatch)||mdayPick();if(!m)return `<div class="card empty">No game coming up yet.</div>`;mdayMatch=m.id;
   const r=result(m),live=isLive(m),done=!!r||(m.live&&m.live.status==="ft")||m.hidden&&!isFixture(m),d=MDX(m),id=esc(m.id);
-  const when=new Date(m.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  const when=ukDate(m.date+"T12:00:00",{weekday:"long"});
   const head=`<section class="card"><div class="kick hint" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">${live?"🔴 Live now":done?"Full time":"Matchday"} · ${esc(when)}</div><h2 style="margin:4px 0 0">${m.ha==="A"?"at":"v"} ${esc(m.opp||"TBC")}</h2>
     ${done&&!m.hidden&&r?`<p style="font:800 28px var(--body);margin:6px 0 0">${m.us}–${m.them} <span class="chip ${r}">${r}</span></p>`:""}${m.postponed?`<div class="note" style="margin-top:8px"><b>⚠️ Postponed.</b> New date to be confirmed.</div>`:""}${d.notice?`<div class="note" style="margin-top:8px"><b>📣 Latest:</b> ${esc(d.notice)}</div>`:""}</section>`;
   const facts=[["🕘",d.meet?`Arrive by ${d.meet}`:""],["⏰",m.ko?`${m.ko} kick-off`:"Kick-off TBC"],["📍",[m.venue,d.pitch?`Pitch ${d.pitch}`:""].filter(Boolean).join(" · ")],["👕",d.kit?`Wear the ${kitLabel(d.kit).toLowerCase()}`:""],[wxIcon(m),(t=>t?t+" at kick-off":"")(wxText(m,true))]].filter(([,v])=>v);
@@ -1125,7 +1131,7 @@ function matchdayView(){const m=matches.find(x=>x.id===mdayMatch)||mdayPick();if
 function nextFixture(){const today=new Date().toISOString().slice(0,10);return sortMatches(matches.filter(m=>!result(m)&&!m.postponed&&!(m.hidden&&m.live&&m.live.status==="ft")&&(m.date||"")>=today))[0]}
 function msgText(m){const d=new Date(m.date+"T12:00:00");
   if(m.tourn){const t=m.tourn;return `🏆 ${TEAM.ageGroup?TEAM.ageGroup+": ":""}${t.name||"Tournament"}\n📅 ${avWhen(m)}${t.venue?`\n📍 ${t.venue}`:""}${tFacts(t).filter(([i])=>i!=="📣").map(([i,v])=>`\n${i} ${v}`).join("")}${tMaps(t)?`\n🧭 ${tMaps(t)}`:""}${TMD(t).notice?`\n\n📣 ${TMD(t).notice}`:""}${tTeams(t).length?`\n${tTeams(t).length} teams entered`:""}\n\nFull details:\n${siteUrl()}?tour=${encodeURIComponent(t.id)}\n\nPlease let us know if your ${PRN.kid} can make it, so we can pick the squad${PREQ?" (first time? type in your family code)":""}:\n${siteUrl()}?avail=${encodeURIComponent(m.id)}\n\nGet squad and ${SP.goal} alerts on your phone:\n${siteUrl()}?alerts\n\nThank you! ${TEAM.cheer||SP.ball}`}
-  return `${SP.ball} ${TEAM.ageGroup||"Match"}: ${d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}\n\n${m.ha==="A"?"Away at":m.ha==="H"?"Home to":"v"} ${m.opp}${m.comp?` (${compName(m.comp)})`:""}\n${m.ko?`🕙 Kick-off ${m.ko}`:"🕙 Kick-off to be confirmed"}\n${MDX(m).meet?`\n🕘 Meet at ${MDX(m).meet}`:""}\n${m.venue?`📍 ${m.venue}${MDX(m).pitch?`, pitch ${MDX(m).pitch}`:""}`:"📍 Venue to be confirmed"}${MDX(m).kit?`\n👕 ${kitLabel(MDX(m).kit)}`:""}${mapsUrl(m)?`\n🧭 ${mapsUrl(m)}`:""}\n\nFollow the game live on the day:\n${siteUrl()}?live=${encodeURIComponent(m.id)}\n\nPlease let us know if your ${PRN.kid} can make it${PREQ?" (first time? type in your family code)":""}:\n${siteUrl()}?avail=${encodeURIComponent(avKey(m))}\n\nGet kick-off and ${SP.goal} alerts on your phone:\n${siteUrl()}?alerts\n\nThank you! ${TEAM.cheer||SP.ball}`}
+  return `${SP.ball} ${TEAM.ageGroup||"Match"}: ${ukDate(d,{weekday:"long"})}\n\n${m.ha==="A"?"Away at":m.ha==="H"?"Home to":"v"} ${m.opp}${m.comp?` (${compName(m.comp)})`:""}\n${m.ko?`🕙 Kick-off ${m.ko}`:"🕙 Kick-off to be confirmed"}\n${MDX(m).meet?`\n🕘 Meet at ${MDX(m).meet}`:""}\n${m.venue?`📍 ${m.venue}${MDX(m).pitch?`, pitch ${MDX(m).pitch}`:""}`:"📍 Venue to be confirmed"}${MDX(m).kit?`\n👕 ${kitLabel(MDX(m).kit)}`:""}${mapsUrl(m)?`\n🧭 ${mapsUrl(m)}`:""}\n\nFollow the game live on the day:\n${siteUrl()}?live=${encodeURIComponent(m.id)}\n\nPlease let us know if your ${PRN.kid} can make it${PREQ?" (first time? type in your family code)":""}:\n${siteUrl()}?avail=${encodeURIComponent(avKey(m))}\n\nGet kick-off and ${SP.goal} alerts on your phone:\n${siteUrl()}?alerts\n\nThank you! ${TEAM.cheer||SP.ball}`}
 function msgView(){const m=avTarget(msgMatch)||nextFixture();if(!m)return `<div class="card empty">No upcoming fixtures.</div>`;
   return `<section class="card stack"><h2>Parents' message</h2>${whenBar(m.date,m.ev?m.ev.title:m.tourn?m.tourn.name||"Tournament":`${m.ha==="A"?"Away at":m.ha==="H"?"Home to":"v"} ${m.opp||""}`)}<p class="hint">Copy this into the parents' WhatsApp group. The link lets each parent say whether their ${PRN.kid} can make it, and you'll see the answers on the Fixtures page.</p>
   <textarea id="msgText" rows="12" style="width:100%;font:15px var(--body)">${esc(msgText(m))}</textarea>
@@ -1484,13 +1490,13 @@ function albums(n){const shown=GAL.filter(galOk),ids=[...new Set(shown.slice().r
 function galLabel(m){return `${shortDay(m.date)} · v ${esc(m.opp||"")}${result(m)?` · ${m.us}–${m.them}`:""}`}
 // how long ago (or until) a game is, shown big on the coaches' post and message screens so nobody posts an old game's words by mistake
 function dateWhen(iso){const d=new Date((iso||"")+"T12:00:00");if(isNaN(d))return null;const t=new Date();t.setHours(12,0,0,0);const n=Math.round((d-t)/864e5);
-  const full=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+(d.getFullYear()!==t.getFullYear()?" "+d.getFullYear():"");
+  const full=ukDate(d,{weekday:"long"});
   const a=-n,rel=n===0?"Today":n===-1?"Yesterday":n===1?"Tomorrow":n<0?(a<14?`${a} days ago`:a<60?`${Math.round(a/7)} weeks ago`:`${Math.round(a/30.4)} months ago`):n<14?`In ${n} days`:`In ${Math.round(n/7)} weeks`;
   return {n,full,rel,old:n<-2,cls:n===0?"today":n<-2?"old":n<0?"past":"future"}}
 window.dateWhen=dateWhen;window.setView=setView;// gfx.js uses both
 function whenBar(iso,what){const w=dateWhen(iso);if(!w)return"";
   return `<div class="whenbar w-${w.cls}"><span class="wb-ic">${w.old?"⚠️":"📅"}</span><span><b>${esc(w.full)}</b> <span class="wb-rel">${esc(w.rel)}</span>${what||w.old?`<small>${what?esc(what):""}${what&&w.old?" · ":""}${w.old?"This game has already been played. Check it's the right one before you send.":""}</small>`:""}</span></div>`}
-function shortDay(iso){const d=new Date((iso||"")+"T12:00:00");return isNaN(d)?"":d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
+function shortDay(iso){const d=new Date((iso||"")+"T12:00:00");return isNaN(d)?"":ukDate(d,{weekday:"short"})}
 if(!PHOTOS_ON)document.querySelectorAll('nav.tabs [data-view="gallery"]').forEach(b=>b.remove());
 // games and tournaments already played, newest first, for "Which game?"
 function galChoices(){const today=todayLocal();
@@ -1697,7 +1703,7 @@ async function loadPolls(){if(!sb)return;try{const {data,error}=await sb.from("p
 function monthGoals(ym){return sortMatches(matches.filter(m=>(m.date||"").startsWith(ym))).flatMap(m=>((m.live&&m.live.events)||[]).filter(e=>e.k==="goal"&&e.n&&(!e.t||e.t==="try")).map(e=>`${e.n} v ${m.opp}${e.m?` (${e.m})`:""}`))}
 function pollCard(p){const mine=myVotes()[p.id],fam=myKids().length>0,locked=PREQ&&!canWrite&&!fam,open=pollOpen(p),tot=PTOT[p.id],sum=tot?Object.values(tot).reduce((a,b)=>a+b,0):0,top=tot?Math.max(0,...Object.values(tot)):0;
   return `<section class="card stack"><h3>${p.kind==="gotm"?SP.ball:p.kind==="potss"?"🏅":"🗳️"} ${esc(p.title)}</h3>
-    <p class="hint" style="margin:0">${open?`${p.closes?`Voting closes ${esc(new Date(p.closes).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}))}. `:""}${fam?"One vote per family":"One vote per phone"}. You can change it until it closes.`:"Voting has closed."}</p>
+    <p class="hint" style="margin:0">${open?`${p.closes?`Voting closes ${esc(ukDate(p.closes,{weekday:"long"}))}. `:""}${fam?"One vote per family":"One vote per phone"}. You can change it until it closes.`:"Voting has closed."}</p>
     <div class="av">${(p.options||[]).map((o,i)=>{const n=tot?tot[i]||0:null;return `<div class="row"><span>${esc(o)}${n!=null?` <b>${n}</b>${n&&n===top&&!open?" 🏆":""}`:""}</span>${open&&!locked?`<button class="mini" data-vote="${esc(p.id)}|${i}" aria-pressed="${mine===i}">${mine===i?"✓ Your vote":"Vote"}</button>`:""}</div>${n!=null&&sum?`<div class="ptbar" style="margin:-4px 0 6px"><i style="width:${n/sum*100}%"></i></div>`:""}`}).join("")}</div>
     ${open&&locked?`<div class="btns"><span class="hint">Parents vote once they've signed in with their family code.</span><button class="mini" data-view="parents" data-pnext="votes">Sign in to vote</button></div>`:""}
     ${canWrite?`<div class="btns edit-only"><span class="hint">${sum} vote${sum===1?"":"s"} so far. Only coaches see totals before it closes.</span>${open?`<button class="mini" data-pollclose="${esc(p.id)}">Close the vote</button>`:""}<button class="mini" data-polldel="${esc(p.id)}">Delete</button></div>`:""}</section>`}
@@ -2034,7 +2040,7 @@ async function loadHelp(){HELP=[];if(!sb||!canWrite)return;try{const {data}=awai
 function shrinkShot(file){return new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.7))};im.onerror=bad;im.src=r.result};r.onerror=bad;r.readAsDataURL(file)})}
 function helpView(){
   if(!canWrite)return `<div class="card empty">Sign in as a coach to send help requests.</div>`;
-  const when=t=>new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const when=t=>ukDate(new Date(t))+", "+new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
   const row=h=>{const [ic,st]=HELP_STATUS[h.status]||HELP_STATUS.new;return `<div class="helpreq"><div class="hr-top"><span class="pill hst-${esc(h.status)}">${ic} ${st}</span><span class="hint">${esc(HELP_KINDS[h.kind]||"")} · ${esc(when(h.created))} · ${esc((h.email||"").split("@")[0])}</span></div>
     <p>${esc(h.body)}</p>${h.reply?`<div class="hr-reply"><b>Reply</b><p>${esc(h.reply)}</p>${/^https:\/\//.test(h.link||"")?`<a href="${esc(h.link)}" target="_blank" rel="noopener">Have a look</a>`:""}</div>`:""}</div>`};
   return `<div class="stack"><section class="card stack"><h2>🛟 Help and changes</h2>
@@ -2062,7 +2068,7 @@ function milestones(){const tot={},out=[];sortMatches(matches.filter(counted)).f
     Object.entries(played(m)).forEach(([n,g])=>bump(n,"goals",+g||0));Object.entries(assistsOf(m)).forEach(([n,a])=>bump(n,"assists",+a||0));Object.entries(keepersOf(m)).forEach(([n,c])=>bump(n,"cs",+c?1:0));if(m.potm)bump(m.potm,"potm",1);
     if(RUGBY)[...new Set([...Object.keys(played(m)),...Object.keys(kicksOf(m))])].forEach(n=>bump(n,"pts",ptsIn(m,n)))});
   return out.reverse()}
-function msRow(x){return `<div class="ms"><span>🎉 <b>${esc(x.n)}</b>: ${esc(x.label)} <span class="hint">v ${esc(x.opp||"")}, ${esc(x.date||"")}</span></span><button class="mini edit-only" data-msgfx="${esc(x.n)}|${esc(x.label)}">Make graphic</button></div>`}
+function msRow(x){return `<div class="ms"><span>🎉 <b>${esc(x.n)}</b>: ${esc(x.label)} <span class="hint">v ${esc(x.opp||"")}, ${esc(ukDate(x.date))}</span></span><button class="mini edit-only" data-msgfx="${esc(x.n)}|${esc(x.label)}">Make graphic</button></div>`}
 
 // ---------- playing time ----------
 function halvesOf(m){return m.halves||{}}
@@ -2124,7 +2130,7 @@ function reviewView(){if(noScores())return reviewNoScores();
     <div class="kv" style="margin-top:10px">
       <div><span>Biggest win</span><b>${big&&big.us>big.them?nice(big):"–"}</b></div>
       <div><span>Most ${RUGBY?"points":"goals"} in a game</span><b>${most?nice(most):"–"}</b></div>
-      <div><span>Longest unbeaten run</span><b>${unb.n} game${unb.n===1?"":"s"}</b>${unb.n?`<small>${esc(unb.from.date)} to ${esc(unb.to.date)}</small>`:""}</div>
+      <div><span>Longest unbeaten run</span><b>${unb.n} game${unb.n===1?"":"s"}</b>${unb.n?`<small>${esc(ukDate(unb.from.date))} to ${esc(ukDate(unb.to.date))}</small>`:""}</div>
       <div><span>Longest winning run</span><b>${win.n}</b></div>
       ${SP.keeper?`<div><span>Clean sheets</span><b>${cs}</b></div>`:""}
       <div><span>${RUGBY?"Points":"Goals"} per game</span><b>${t.P?(t.F/t.P).toFixed(1):"–"}</b></div>
@@ -2142,7 +2148,7 @@ function reviewView(){if(noScores())return reviewNoScores();
       ${NOSC?"":`<div><span>Most ${SP.goals} in a game</span><b>${bestGame&&bestGame.g?`${esc(bestGame.n)} (${bestGame.g})`:"–"}</b>${bestGame&&bestGame.g?`<small>v ${esc(bestGame.m.opp)}, ${esc(bestGame.m.date)}</small>`:""}</div>
       <div><span>Most ${SP.goals} in a season</span><b>${bestSeason&&bestSeason[1]?`${esc(bestSeason[0].split("|")[1])} (${bestSeason[1]})`:"–"}</b>${bestSeason?`<small>${esc(bestSeason[0].split("|")[0])}</small>`:""}</div>`}
       <div><span>Biggest win</span><b>${allBig&&allBig.us>allBig.them?nice(allBig):"–"}</b></div>
-      <div><span>Longest unbeaten run</span><b>${allUnb.n} games</b>${allUnb.n?`<small>${esc(allUnb.from.date)} to ${esc(allUnb.to.date)}</small>`:""}</div>
+      <div><span>Longest unbeaten run</span><b>${allUnb.n} games</b>${allUnb.n?`<small>${esc(ukDate(allUnb.from.date))} to ${esc(ukDate(allUnb.to.date))}</small>`:""}</div>
       <div><span>Most appearances</span><b>${mostApps&&mostApps[1].apps?`${esc(mostApps[0])} (${mostApps[1].apps})`:"–"}</b><small>Counts only games where appearances were recorded</small></div>
     </div>
     ${NOSC?"":`<h3 style="margin-top:14px">All-time top ${RUGBY?"try ":""}scorers</h3><table class="lb"><tbody>${Object.entries(career).filter(([,o])=>o.goals).sort((a,b)=>b[1].goals-a[1].goals).slice(0,10).map(([n,o],i)=>`<tr class="click" data-player="${esc(n)}"><td>${i+1}. ${esc(n)}</td><td><b>${o.goals}</b></td></tr>`).join("")}</tbody></table>`}</section>
@@ -2541,7 +2547,7 @@ function tacticsView(){if(!canWrite){if(tbFs)tbFsOff();return `<div class="card 
   if(tbFs)return tbFsView(b,selBar);
   return `<div class="stack tb">
   <section class="card stack"><div class="tbhead"><h2>📋 Tactics board</h2><button class="btn gold" id="tbFsBtn">⛶ Full screen</button></div>
-    <div class="btns"><label class="f" style="flex:1;min-width:200px">Board for<select id="tbFor"><option value="general"${s.cur==="general"?" selected":""}>Training and general</option>${fx.map(m=>`<option value="${esc(m.id)}"${s.cur===m.id?" selected":""}>v ${esc(m.opp)}, ${esc(new Date(m.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))}</option>`).join("")}${s.cur!=="general"&&!fx.some(m=>m.id===s.cur)?`<option value="${esc(s.cur)}" selected>${esc(b.title||"This match")}</option>`:""}</select></label>
+    <div class="btns"><label class="f" style="flex:1;min-width:200px">Board for<select id="tbFor"><option value="general"${s.cur==="general"?" selected":""}>Training and general</option>${fx.map(m=>`<option value="${esc(m.id)}"${s.cur===m.id?" selected":""}>v ${esc(m.opp)}, ${esc(ukDate(m.date+"T12:00:00",{weekday:"short"}))}</option>`).join("")}${s.cur!=="general"&&!fx.some(m=>m.id===s.cur)?`<option value="${esc(s.cur)}" selected>${esc(b.title||"This match")}</option>`:""}</select></label>
       ${(h=>h?`<div><span class="hint">Formation</span>${h}</div>`:"")(fmSeg("tbform",b.form,false,true))}</div>
     <div class="seg tbmodes" role="group" aria-label="What a finger does">${[["move","✋ Move"],["run","➜ Run"],["pass","⇢ Pass"],RUGBY?["kick","⤴ Kick"]:["drib","〰 Dribble"]].map(([k,l])=>`<button data-tbmode="${k}" aria-pressed="${tbMode===k}">${l}</button>`).join("")}</div>
     <div class="tbwrap">${tbSvg(b,true)}</div>
@@ -2713,7 +2719,7 @@ function draftReport(m){const hide=faHide(m),r=result(m),ev=(m.live&&m.live.even
 function shareText(m,kind){const t=kind==="report"?m.report:m.preview,link=`${SITE}/?match=${encodeURIComponent(m.id)}`;
   return `${String(t||"").trim()}\n\n${link}`}
 // a plain draft from the stats, used when the AI suggestion isn't available
-function draftPreview(m){const d=new Date(m.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+function draftPreview(m){const d=ukDate(m.date+"T12:00:00",{weekday:"long"});
   const where=m.ha==="A"?`away at ${m.opp}`:m.ha==="H"?`at home to ${m.opp}`:`against ${m.opp}`;
   const p1=`On ${d} we're ${where}${m.ko?`, kicking off at ${m.ko}`:""}${m.venue?` at ${m.venue}`:""}.`;
   let p2="";if(!faHide(m)){const h=meetings(m.opp,m.date),t=teamStats(h);
@@ -2759,7 +2765,7 @@ function mdReports(m,tn){if(!tn)return reportCard(m);const own=m.report&&m.repor
   return (canWrite&&(result(m)||isLive(m))?`<section class="card report edit-only"><h3>Tournament report</h3><p class="hint">This game is part of ${esc(tn.name||"a tournament")}, so it gets one report for the whole tournament.</p><button class="btn gold" data-trep="${esc(tn.id)}">Write tournament report</button></section>`:"")+own}
 // a plain starting point from the games, the awards and the player of the tournament
 function draftTReport(t){const g=tGames(t).filter(m=>m.stage!=="placeholder"&&(result(m)||Object.keys(played(m)).length)),hide=faHide({})||g.some(faHide);
-  const when=new Date((t.date||"")+"T12:00:00"),day=isNaN(when)?"":when.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  const when=new Date((t.date||"")+"T12:00:00"),day=isNaN(when)?"":ukDate(when,{weekday:"long"});
   const out=[`🏆 Tournament report: ${t.name||"the tournament"}${day?`, ${day}`:""}`];
   out.push(`What a day${t.venue?` at ${t.venue}`:""}! ${g.length?`${g.length} game${g.length>1?"s":""} and`:"A full day of football and"} we couldn't be prouder of the ${PL}. 💪${t.trophy?` ${trophyIcon(t.trophy)} ${t.trophy}!`:""}`);
   g.forEach((m,i)=>{const r=result(m),line=[`**${m.stage&&m.stage!=="Group stage"?m.stage:`Game ${i+1}`} v ${m.opp||"opponent to add"}${!hide&&r?` (${m.us}-${m.them})`:""}**`];
@@ -2785,7 +2791,7 @@ function trView(){const t=tournaments.find(x=>x.id===trTour);
   const photos=ph.length?`<section class="card"><h3>Photos (${ph.length})</h3>${galGrid(ph)}</section>`:"";
   const coach=canWrite?`<section class="card edit-only"><h3>Coaches</h3><div class="mg"><button class="mini" data-tedit="${esc(t.id)}">Edit tournament</button><button class="mini" data-tpost="${esc(t.id)}"${t.potm?"":" disabled"}>Player of the tournament post</button></div></section>`:"";
   return `<div class="live md">${back}${head}${tSquadOpen(t)?wpCard(tSquad(t),"t:"+t.id):""}${rep}${games}${photos}${coach}</div>`}
-function longDate(iso){const d=new Date((iso||"")+"T12:00:00");return isNaN(d)?"Date to add":`${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d.getDay()]} ${d.getDate()} ${LONGM[d.getMonth()]} ${d.getFullYear()}`}
+function longDate(iso){const d=new Date((iso||"")+"T12:00:00");return isNaN(d)?"Date to add":ukDate(d,{weekday:"long"})}
 // "Who's playing" (19 Dec 2026, Sean: "so parents can see who is playing, click a fixture and see the squad"):
 // the picked squad near the top of a game's or tournament's page, in shirt-number order, with the family's own child marked.
 function wpChips(sq){const kids=canWrite?[]:myKids(),mine=kids.filter(n=>sq.includes(n)),ns=sq.slice().sort((a,b)=>(+numOf(a)||99)-(+numOf(b)||99)||a.localeCompare(b));
@@ -3106,7 +3112,7 @@ function ftView(){if(!canWrite||!FT)return `<div class="card empty">Coaches only
     ${FT.url?`<div class="btns"><a class="btn ghost" href="${esc(FT.url)}" target="_blank" rel="noopener">Open our Full-Time fixtures ↗</a></div>`:""}
     <label class="f">Your team's name on Full-Time<input type="text" id="ft-name" value="${esc(FT.name)}"></label>
     <textarea id="ft-paste" rows="6" style="width:100%" placeholder="Paste the fixtures table here"></textarea><div class="btns" style="margin-top:6px"><button class="btn gold" id="ftPaste">Check for changes</button></div>
-    ${FT.checked?`<p class="hint" style="margin:0">Last checked on this phone ${esc(new Date(FT.checked).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}))}.</p>`:""}
+    ${FT.checked?`<p class="hint" style="margin:0">Last checked on this phone ${esc(ukDate(FT.checked,{weekday:"long"}))}.</p>`:""}
     <details><summary>Our Full-Time fixtures page address</summary><label class="f">Saved so the button above opens it<input type="url" id="ft-url" value="${esc(FT.url)}" placeholder="https://fulltime.thefa.com/fixtures.html?..."></label></details>
     ${FT.msg?`<div class="note">${esc(FT.msg)}</div>`:""}</section>
   ${FT.rows?`<section class="card stack"><h3>${list.length?`${list.length} fixture${list.length>1?"s":""} for ${esc(FT.name)}`:"Nothing found"}</h3>${list.length?`
@@ -3451,7 +3457,7 @@ function medalInfo(el){const me=!!el.dataset.mdme,id=el.dataset.mdid,d=me?myMeda
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest(".mdl[data-mdid]");if(!el||el.closest(".bp,.mdpop"))return;e.stopPropagation();medalInfo(el)},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const p=document.querySelector(".mdinfo-pop");if(p)p.remove();return}
   if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".mdl[data-mdid]")&&!e.target.closest(".bp,.mdpop")){e.preventDefault();medalInfo(e.target)}});
-const mdNice=d=>d?(x=>`${x.getDate()} ${MONTHS[x.getMonth()]}`)(new Date(d+"T12:00:00")):"";
+const mdNice=d=>ukDate(d);
 // progress towards the next counting medals a player hasn't won yet, closest first
 function nextMedals(n,k){const c=medalsFor(seasonMatches()),o=c.stat[n]||{},w=c.won[n]||{};const shown=new Set(mdShown().map(d=>d.id));
   const best={};mdShown().filter(d=>d.stat&&!w[d.id]&&shown.has(d.id)).forEach(d=>{if(!best[d.stat]||d.at<best[d.stat].at)best[d.stat]=d});
@@ -3576,7 +3582,7 @@ function bookView(){
   const at=SP.assists&&assistsTracked(season),tracked=appsTracked(list);
   const troph=[...ts.filter(x=>x.trophy).map(x=>({title:x.name,ach:x.trophy,date:x.date,when:tRange(x)})),...honours.filter(h=>seasonOf(h.date)===season).map(h=>({title:h.title,ach:h.achievement,date:h.date}))];
   let pg=0;const page=(cls,body)=>{pg++;return `<section class="bp ${cls}"><div class="band t"></div><div class="inner">${body}</div><div class="band b"></div><div class="pno">${pg}</div></section>`};
-  const nice=d=>d?(x=>`${x.getDate()} ${MONTHS[x.getMonth()]}`)(new Date(d+"T12:00:00")):"";
+  const nice=d=>ukDate(d);
   // cover
   let out=`<section class="bp cover"><h2>${esc(TEAM.fullName||TEAM.name)}</h2><img class="crest" src="${CREST}" alt="">
     <h1>${esc(TEAM.ageGroup||"")}<br>Sticker Album</h1><h2>Season ${esc(season)}</h2><div class="burst">★ Collect them all! ★</div>
@@ -3752,7 +3758,7 @@ function honoursView(){
   return `<div class="stack"><section class="card"><h2>Honours board</h2><p class="hint">Every trophy the ${esc(TEAM.ageGroup||"team")} have won. Tournament trophies appear here automatically; add league and cup trophies with the button below.</p>
     <div class="btns edit-only" style="margin-top:10px"><button class="btn gold" data-view="hnew">+ Add an honour</button></div></section>
   ${items.length?Object.entries(bySeason).map(([s,list])=>`<section class="card"><h3>${esc(s)}</h3><div class="list">${list.map(i=>`<div class="hon"><div class="ic">${trophyIcon(i.ach)}</div>
-    <div style="min-width:0"><div class="t">${esc(i.title)}</div><div class="meta"><b>${esc(i.ach||"")}</b>${i.when?` · ${esc(i.when)}`:i.date?` · ${(d=>`${d.getDate()} ${LONGM[d.getMonth()]} ${d.getFullYear()}`)(new Date(i.date+"T12:00:00"))}`:""}</div>${i.sub?`<div class="potm">⭐ ${esc(i.sub)}</div>`:""}${i.notes?`<div class="meta">${esc(i.notes)}</div>`:""}</div>
+    <div style="min-width:0"><div class="t">${esc(i.title)}</div><div class="meta"><b>${esc(i.ach||"")}</b>${i.when?` · ${esc(i.when)}`:i.date?` · ${ukDate(i.date)}`:""}</div>${i.sub?`<div class="potm">⭐ ${esc(i.sub)}</div>`:""}${i.notes?`<div class="meta">${esc(i.notes)}</div>`:""}</div>
     <div class="edit-only">${i.h?`<button class="mini" data-hedit="${esc(i.h)}">Edit</button>`:`<button class="mini" data-tedit="${esc(i.t)}">Edit</button>`}</div></div>`).join("")}</div></section>`).join(""):`<div class="card empty">No trophies yet. They'll appear here as soon as one is won. 🏆</div>`}
   ${awards.length?`<section class="card"><h3>Players of the tournament</h3><table class="lb"><tbody>${awards.map(t=>`<tr class="click" data-player="${esc(t.potm)}"><td>⭐ ${esc(t.potm)}</td><td>${esc(t.name)}</td><td>${esc(tRange(t,true))}</td></tr>`).join("")}</tbody></table></section>`:""}
   ${POMS.length?`<section class="card"><h3>Players of the month</h3><table class="lb"><tbody>${POMS.map(x=>`<tr class="click" data-player="${esc(x.player)}"><td>${POM_IC} ${esc(x.player)}</td><td>${esc(pomLabel(x.month))}</td></tr>`).join("")}</tbody></table></section>`:""}
@@ -3889,8 +3895,8 @@ function oppsView(){if(noScores())return oppsNoScores();
   return `<section class="card"><h2>Head to head</h2><p class="hint" style="margin-bottom:10px">Every team we've played or are due to play, with the next game first. Last 5 reads oldest to newest. Tap a team to see every result against them.</p>
    <div class="scroll"><table class="lb"><thead><tr><th>Opponent</th><th>P</th><th>W</th><th>D</th><th>L</th><th>F</th><th>A</th><th>Last 5</th><th>Next</th></tr></thead><tbody>
    ${rows.map(({name,t,done,next,pp})=>`<tr class="click" data-opp="${esc(name)}"><td>${badge(name,"sm")}${esc(name)}${canWrite&&!badgeOf(name)?` <label class="bup" onclick="event.stopPropagation()">+ badge<input type="file" accept="image/*" data-badge="${esc(name)}"></label>`:""}</td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td><td>${t.F}</td><td>${t.A}</td>
-     <td><div class="form" style="justify-content:flex-end">${done.slice(-5).map(m=>`<span class="chip ${result(m)}" title="${esc(m.date)} ${m.us}-${m.them}">${result(m)}</span>`).join("")||"–"}</div></td>
-     <td>${next?(d=>`${d.getDate()} ${MONTHS[d.getMonth()]}`)(new Date(next.date+"T12:00:00")):pp?"Postponed":"–"}</td></tr>`).join("")}
+     <td><div class="form" style="justify-content:flex-end">${done.slice(-5).map(m=>`<span class="chip ${result(m)}" title="${esc(ukDate(m.date))} ${m.us}-${m.them}">${result(m)}</span>`).join("")||"–"}</div></td>
+     <td>${next?ukDate(next.date):pp?"Postponed":"–"}</td></tr>`).join("")}
    </tbody></table></div></section>`;
 }
 function oppsNoScores(){const today=new Date().toISOString().slice(0,10);const groups={};
@@ -3899,7 +3905,7 @@ function oppsNoScores(){const today=new Date().toISOString().slice(0,10);const g
     .sort((a,b)=>(a.next?a.next.date:"9").localeCompare(b.next?b.next.date:"9")||b.p-a.p||a.name.localeCompare(b.name));
   return `<section class="card"><h2>Teams we play</h2><p class="hint" style="margin-bottom:10px">Every team we've played or are due to play, with the next game first.</p>
    <div class="scroll"><table class="lb"><thead><tr><th>Opponent</th><th>Played</th><th>Next</th></tr></thead><tbody>
-   ${rows.map(({name,p,next})=>`<tr class="click" data-opp="${esc(name)}"><td>${badge(name,"sm")}${esc(name)}</td><td>${p}</td><td>${next?(d=>`${d.getDate()} ${MONTHS[d.getMonth()]}`)(new Date(next.date+"T12:00:00")):"–"}</td></tr>`).join("")}
+   ${rows.map(({name,p,next})=>`<tr class="click" data-opp="${esc(name)}"><td>${badge(name,"sm")}${esc(name)}</td><td>${p}</td><td>${next?ukDate(next.date):"–"}</td></tr>`).join("")}
    </tbody></table></div></section>`;
 }
 function oppDetail(name){
@@ -4123,7 +4129,7 @@ function fyLocker(n){const look=fyLook(n),s=fyStats(n),got=new Set(fyEarned(n,s)
       <p class="hint" style="margin-top:10px">Every ${esc(PRN.kid)} can earn every item, by turning up and trying. Goals never count, and nobody is compared with anyone else.${canWrite?"":` Training counts once the coaches tick the training register.`}</p></section>`}
 function fyPinsView(n){const P=fyPinsOf(n);
   return `<section class="card"><p style="margin:0 0 10px"><b>${P.list.length} club${P.list.length===1?"":"s"} played</b>${P.todo.length?` · ${P.todo.length} still to play this season`:""}</p>
-    <div class="fyboard">${P.list.map(o=>`<div class="fypinw">${fyPin(o.name)}<b>${esc(o.name)}</b><span>${o.times>1?`Played ${o.times} times`:`First game ${new Date((o.first||"")+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}`}</span></div>`).join("")}
+    <div class="fyboard">${P.list.map(o=>`<div class="fypinw">${fyPin(o.name)}<b>${esc(o.name)}</b><span>${o.times>1?`Played ${o.times} times`:`First game ${ukDate((o.first||"")+"T12:00:00")}`}</span></div>`).join("")}
       ${P.todo.map(name=>`<div class="fypinw off"><svg viewBox="0 0 100 104" width="76"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2.5" stroke-dasharray="6 5"/><text x="50" y="58" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="22" fill="rgba(255,255,255,.4)">?</text></svg><b>${esc(name)}</b><span>Not played yet</span></div>`).join("")}
       ${!P.list.length&&!P.todo.length?`<p class="fyempty">Pins appear here after ${esc(n)}'s games.</p>`:""}</div>
     <p class="hint" style="margin-top:10px">A pin for every club ${esc(n)} plays. Pins use each club's initials and colours we've picked, not their real badge.</p></section>`}
@@ -4184,7 +4190,7 @@ function rtNames(m){const pl=Object.keys(played(m));const known=m.apps!==false&&
   const names=known?pl:players.filter(inGames).map(p=>p.name);Object.keys(rtOf(m.id)).forEach(n=>{if(!names.includes(n))names.push(n)});
   return {known,names:names.sort((a,b)=>(+numOf(a)||99)-(+numOf(b)||99)||a.localeCompare(b))}}
 const rtWho=m=>`${m.ha==="A"?"at":"v"} ${esc(m.opp||"Opponent")}`;
-const rtDate=m=>{const d=new Date(m.date+"T12:00:00");return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
+const rtDate=m=>{const d=new Date(m.date+"T12:00:00");return ukDate(d,{weekday:"short"})};
 const RT_LOCK=`<p class="hint rt-lock">🔒 Only coaches signed in to this site can see ratings. Parents, families and visitors never see them.</p>`;
 function ratingsView(){
   if(!canWrite)return `<div class="stack"><section class="card empty">Ratings are for coaches only. Sign in as a coach to see them.</section></div>`;
@@ -4277,7 +4283,7 @@ const kitDatalists=()=>KIT_F.map(([f])=>`<datalist id="kit-${f}">${KIT_SIZES[f].
 let insTab="players",insPl=null,insCa=null,insCb=null;
 const INS_TABS=[["players","Players"],["time","Game time"],["avail","Availability"],["training","Training"],["team","Team"],["squad","Squad plan"],["corners","Four corners"]];
 function insGames(){return seasonMatches().filter(m=>counted(m)&&(result(m)||Object.keys(played(m)).length||m.potm))}
-function insDate(m){return `${+m.date.slice(8,10)} ${MONTHS[+m.date.slice(5,7)-1]}`}
+function insDate(m){return ukDate(String(m.date||"").slice(0,10))}
 function insRoster(games){const s=new Set(players.filter(inGames).map(p=>p.name));games.forEach(m=>Object.keys(played(m)).forEach(n=>s.add(n)));
   return [...s].sort((a,b)=>(+numOf(a)||99)-(+numOf(b)||99)||a.localeCompare(b))}
 // did n play in m? a team sheet (apps) lists everyone; without one, scorers and the player of the match certainly played
@@ -4694,7 +4700,7 @@ function insPairs(list){const sheets=list.filter(m=>result(m)&&m.apps!==false&&O
 // ---- opposition prep: on an upcoming game's page, coaches only ----
 function oppPrep(m){const h=meetings(m.opp,m.date).slice(0,3),key=oppKey(m.opp),note=cnGet("opp",key);
   const last=h.map(x=>{const sc=Object.entries(played(x)).filter(([,g])=>+g>0).map(([n,g])=>`${n}${+g>1?` ×${g}`:""}`);
-    return `<div class="op-m"><button class="sc-btn" data-md="${esc(x.id)}">${scChip(x)}</button> <span>${esc(insDate(x))} ${esc(x.date.slice(0,4))}${x.ha==="H"?", home":x.ha==="A"?", away":""}</span>${sc.length?`<div class="hint">${SP.ball} ${esc(sc.join(", "))}</div>`:""}${x.notes?`<div class="hint">Your notes then: ${esc(x.notes)}</div>`:""}</div>`}).join("");
+    return `<div class="op-m"><button class="sc-btn" data-md="${esc(x.id)}">${scChip(x)}</button> <span>${esc(insDate(x))}${x.ha==="H"?", home":x.ha==="A"?", away":""}</span>${sc.length?`<div class="hint">${SP.ball} ${esc(sc.join(", "))}</div>`:""}${x.notes?`<div class="hint">Your notes then: ${esc(x.notes)}</div>`:""}</div>`}).join("");
   const names=insRoster(insGames()),{out}=posStarts(insGames());
   return `<section class="card edit-only op-prep"><h3>🔎 Opposition prep</h3><p class="hint">Only coaches see this.</p>
     <h4>Last time${h.length>1?"s":""} we played them</h4>${h.length?last:`<p class="hint">First time we've played ${esc(m.opp)}.</p>`}
@@ -4767,7 +4773,7 @@ let BD=null,bdDraft=null,bdBusy=false;
 const BD_MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const BD_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 async function loadBirthdays(){BD=null;bdDraft=null;if(!sb||!canWrite)return;try{const {data,error}=await sb.from("player_birthdays").select("player,bday");if(!error){BD={};(data||[]).forEach(r=>BD[r.player]=r.bday)}}catch(e){}}
-const bdText=md=>{const [m,d]=md.split("-").map(Number);return `${d} ${BD_MONTHS[m-1]}`};
+const bdText=md=>{const [m,d]=md.split("-").map(Number);return `${String(d).padStart(2,"0")}/${String(m).padStart(2,"0")}`};
 // the next time this birthday comes round (29 February counts as 28 February outside leap years)
 function bdNext(md){const [m,d]=md.split("-").map(Number),t=new Date(todayLocal()+"T12:00:00");
   const on=y=>new Date(y,m-1,m===2&&d===29&&!((y%4===0&&y%100!==0)||y%400===0)?28:d,12);
@@ -5456,7 +5462,7 @@ async function ctCanvas(name,title,line,date){const W=1754,H=1240,c=document.cre
   x.fillStyle="#1E1E1E";x.font='800 54px Archivo, Arial';x.fillText(title,W/2,850,W-300);
   x.font='500 40px Archivo, Arial';const words=line.split(" ");let ln="",y=920;words.forEach(w=>{const t=ln?ln+" "+w:w;if(x.measureText(t).width>W-420){x.fillText(ln,W/2,y);ln=w;y+=52}else ln=t});if(ln)x.fillText(ln,W/2,y);
   x.strokeStyle="#555";x.lineWidth=2;x.beginPath();x.moveTo(300,1050);x.lineTo(760,1050);x.moveTo(W-760,1050);x.lineTo(W-300,1050);x.stroke();
-  x.fillStyle="#555";x.font='600 30px Archivo, Arial';x.fillText("Coach",530,1090);x.fillText(date?new Date(date+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"Date",W-530,1090);
+  x.fillStyle="#555";x.font='600 30px Archivo, Arial';x.fillText("Coach",530,1090);x.fillText(date?ukDate(date+"T12:00:00"):"Date",W-530,1090);
   x.fillStyle=club;x.font='800 30px Archivo, Arial';x.fillText(ctTeam().toUpperCase(),W/2,1150);
   return c}
 async function ctOut(name,title,line,date,how){try{const c=await ctCanvas(name,title,line,date),fn=`${name}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".png";
@@ -5470,7 +5476,7 @@ const ctBtns=(n,c)=>`<button class="mini" data-ct="print" data-ctn="${esc(n)}" d
 function ctPlayerCard(n){const L=certsFor(n);if(!L.length)return "";const show=L.slice(0,6);
   return `<section class="card"><h3>📜 Certificates</h3>${show.map(c=>`<div class="ctrow"><span><b>${esc(c.title)}</b><span class="hint"> · ${esc(c.date?shortDate(c.date):"")}</span></span><span class="btns">${ctBtns(n,c)}</span></div>`).join("")}
     ${L.length>show.length?`<div class="btns" style="margin-top:8px"><button class="mini" data-view="certs" data-ctp="${esc(n)}">All ${L.length} certificates</button></div>`:""}<p class="hint" style="margin:8px 0 0">Print on A4, landscape.</p></section>`}
-const shortDate=d=>{const x=new Date(String(d).slice(0,10)+"T12:00:00");return isNaN(x)?"":x.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+const shortDate=d=>{const x=new Date(String(d).slice(0,10)+"T12:00:00");return isNaN(x)?"":ukDate(x)};
 let ctPlayer="",ctEditLv=false,ctCustom=null;
 function certsView(){const sq=players.filter(inGames).sort((a,b)=>a.name.localeCompare(b.name));
   if(ctPlayer){const L=certsFor(ctPlayer);return `<div class="stack"><button class="btn ghost" data-ctback style="align-self:flex-start">← All certificates</button>
@@ -5553,7 +5559,7 @@ function mxMarkSeen(p){const s=mxSeenAll(),last=MX.filter(x=>x.player===p).map(x
 // messages from the other side that this phone hasn't seen yet
 const mxUnread=p=>{const s=mxSeenAll();return MX.filter(x=>(p==null||x.player===p)&&x.from_coach!==canWrite&&(!s[x.player]||x.created>s[x.player])).length};
 const mxCanUse=()=>MX_ON&&(canWrite||(!MX_OFF&&myKids().length>0));
-const mxTime=c=>{const d=new Date(c);return isNaN(d)?"":(d.toLocaleDateString("en-CA")===todayLocal()?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+", ")+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
+const mxTime=c=>{const d=new Date(c);return isNaN(d)?"":(d.toLocaleDateString("en-CA")===todayLocal()?"":ukDate(d)+", ")+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
 const mxWho=x=>!x.from_coach?(canWrite?`${esc(x.player)}'s family`:"You"):canWrite?(x.author===myCoachEmail()?"You":esc(String(x.author||"A coach").split("@")[0])):"Coaches";
 function mxHomeCard(){if(!mxCanUse())return "";const n=mxUnread(null);
   if(canWrite)return n?`<section class="card tucard"><div><b>💬 ${n} new message${n>1?"s":""} from families</b><span class="hint">Only the coaches can read them.</span></div><button class="btn gold" data-view="msgs">Read</button></section>`:"";
@@ -5640,7 +5646,7 @@ async function loadEvents(){if(!sb)return;try{const {data,error}=await sb.from("
 const evFind=id=>EVS.find(x=>x.id===id);
 const evIc=x=>x.kind==="party"&&/christmas|xmas|festive/i.test(x.title)?"🎄":(EV_KINDS[x.kind]||EV_KINDS.other)[0];
 const evTime=x=>x.start?`${clock(x.start)}${x.finish?` to ${clock(x.finish)}`:""}`:"";
-const evLong=x=>new Date(x.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+const evLong=x=>ukDate(x.date+"T12:00:00",{weekday:"long"});
 const evComing=()=>EVS.filter(x=>x.date>=todayLocal());
 const evMaps=x=>x.venue?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(x.venue):"";
 const evUrl=x=>`${siteUrl()}?event=${encodeURIComponent(x.id)}`;
@@ -6153,7 +6159,7 @@ async function szTeam(){await szFonts();const {c,x,W,H}=szCtx(),P=szPal(),sc=szS
   await szFoot(x,W,H,P);return c}
 function szLines(x,t,maxW,px,max){x.font=`700 ${px}px ${SZF.b}`;const out=[];let ln="";t.split(" ").forEach(w=>{const tt=ln?ln+" "+w:w;if(x.measureText(tt).width>maxW&&ln){out.push(ln);ln=w}else ln=tt});if(ln)out.push(ln);
   if(out.length>max){out.length=max;out[max-1]+="…"}return out}
-const niceD=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long"});
+const niceD=d=>ukDate(d);
 
 // ---- the player poster ----
 async function szPlayer(n){await szFonts();const {c,x,W,H}=szCtx(),P=szPal(),sc=szScores(),list=szGames(),o=playerStats(list)[n]||{apps:0,goals:0,assists:0,potm:0,gk:0,cs:0},crest=await szImg(CREST),photo=await szImg(PHOTOS[n]);

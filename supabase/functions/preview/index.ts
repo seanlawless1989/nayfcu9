@@ -68,7 +68,7 @@ function facts(m: M, all: M[]) {
   if (m.venue) lines.push(`Venue: ${m.venue}`);
   if (m.comp) lines.push(`Competition: ${m.comp}`);
   const h = done.filter((x) => key(x.opp) === key(m.opp));
-  if (h.length) lines.push(hide ? `We've played ${m.opp} ${h.length} time${h.length > 1 ? "s" : ""} before.` : `Previous games against ${m.opp}: ${h.map((x) => `${x.date} ${word[res(x)!]} ${x.us}-${x.them}`).join("; ")}`);
+  if (h.length) lines.push(hide ? `We've played ${m.opp} ${h.length} time${h.length > 1 ? "s" : ""} before.` : `Previous games against ${m.opp}: ${h.map((x) => `${x.date.split("-").reverse().join("/")} ${word[res(x)!]} ${x.us}-${x.them}`).join("; ")}`);
   else lines.push(`We haven't played ${m.opp} before.`);
   const form = done.slice(-5);
   if (form.length && !hide) lines.push(`Our last ${form.length} games (oldest first): ${form.map((x) => `${word[res(x)!]} ${x.us}-${x.them} v ${x.opp}`).join("; ")}`);
