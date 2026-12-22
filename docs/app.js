@@ -6417,7 +6417,7 @@ document.addEventListener("change",e=>{if(view!=="poster")return;const id=e.targ
   {const qho=new URLSearchParams(location.search).get("handover");if(qho&&NATIVE)await abTake(qho)}
   if(new URLSearchParams(location.search).has("alerts")){view="alerts";render()}
   {const q=new URLSearchParams(location.search).get("msgs");if(q)mxThread=mxKid=q}
-  for(const v of ["msgs","fixtures","gallery","calendar","training","help","setup","votes","matchday","privacy","parents","sponsors","pom","drills","cphotos","notices","cards","certs","poster"])if(new URLSearchParams(location.search).has(v))setView(v);
+  for(const v of ["wrap","msgs","fixtures","gallery","calendar","training","help","setup","votes","matchday","privacy","parents","sponsors","pom","drills","cphotos","notices","cards","certs","poster"])if(new URLSearchParams(location.search).has(v))setView(v);
   if(new URLSearchParams(location.search).has("fund")){view="fund";render();fundReturn(new URLSearchParams(location.search))}
   const qm=new URLSearchParams(location.search).get("match");if(qm){mdMatch=qm;mdFrom="results";view="md";render()}
   const qev=new URLSearchParams(location.search).get("event");if(qev){evOpen=qev;view="event";render()}
