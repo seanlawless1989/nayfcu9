@@ -30,7 +30,7 @@ Object.values(KITS).forEach(k=>{if(k.sponsor&&TEAM.kitSponsor)k.octopus=true});/
 // kit buttons and sponsor-dependent upload rows come from the team settings
 document.getElementById("kitSeg").innerHTML=Object.entries(KITS).map(([k,v])=>`<button id="kit-${k}" aria-pressed="false" data-kit="${k}">${v.label||k}</button>`).join("");
 document.getElementById("pkitSeg").innerHTML=Object.entries(KITS).map(([k,v])=>`<button id="pk-${k}" aria-pressed="false" data-pkit="${k}">${v.label||k}</button>`).join("");
-{const ks=TEAM.kitSponsor,sk=Object.values(KITS).find(k=>k.sponsor);if(!ks||!sk)document.getElementById("octopusRow").hidden=true;else document.getElementById("octopusLabel").textContent=`${ks.name} logo (shown on the ${(sk.label||"").toLowerCase()} kit; a white logo works best)`;
+{const ks=TEAM.kitSponsor,sk=Object.values(KITS).find(k=>k.sponsor);if(!ks||!sk)document.getElementById("octopusRow").hidden=true;else document.getElementById("octopusLabel").textContent=`${ks.name} logo (shown on the ${/^[A-Z]?[a-z]*$/.test(sk.label||"")?(sk.label||"").toLowerCase():sk.label} kit; a white logo works best)`;
   const built=["the club badge",TEAM.sponsor&&TEAM.sponsor.logo&&TEAM.sponsor.name,TEAM.potm&&TEAM.potm.logo&&TEAM.potm.sponsor].filter(Boolean);
   document.getElementById("logoHint").textContent=`${built.length>1?built.slice(0,-1).join(", ")+" and "+built[built.length-1]+" logos are":"The club badge is"} built in. Upload a replacement here only if one changes; it's kept in this browser.`.replace(/^t/,"T")}
 
