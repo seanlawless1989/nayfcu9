@@ -1,0 +1,3 @@
+# fastlane deliver settings for Cupday (used by .github/workflows/cupday-store.yml)
+app_identifier("club.touchlinetales.cupday")
+platform("ios")

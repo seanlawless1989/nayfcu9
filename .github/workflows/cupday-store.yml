@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3"
+          ruby-version: "3.4"
       - run: gem install fastlane --no-document
       - name: API key
         env:
@@ -34,8 +34,9 @@ jobs:
                     open(os.path.join(os.environ["RUNNER_TEMP"], "asc.json"), "w"))
           PY
       - name: Upload screenshots
+        working-directory: cupday-app/store
         run: |
           fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" --app_identifier club.touchlinetales.cupday \
             --platform ios --app_version 1.0 --skip_binary_upload true --skip_metadata true --skip_app_version_update true \
-            --screenshots_path cupday-app/store/screenshots --overwrite_screenshots true --force true \
+            --screenshots_path screenshots --metadata_path metadata --overwrite_screenshots true --force true \
             --run_precheck_before_submit false
