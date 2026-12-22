@@ -21,7 +21,7 @@ on:
         default: "1.0.0"
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: macos-15
     defaults:
       run:
         working-directory: cupday-app
