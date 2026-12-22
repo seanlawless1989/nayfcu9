@@ -4125,10 +4125,11 @@ const fyItem=id=>FY_ITEMS.find(x=>x.id===id);
 // a family's own children; for a coach who is also a parent, the child they picked as their own (Fixtures or Training)
 const fyMine=()=>canWrite?(coachKid()?[coachKid()]:[]):myKids();
 const fyCan=n=>!!n&&(canWrite||myKids().includes(n)||(!!window.DEMO&&players.some(p=>p.name===n)));
-function fyDefault(n){const h=[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0);
-  return {skin:h%FY_SKIN.length,hc:(h>>1)%FY_HAIR.length,style:FY_STYLES[h%FY_STYLES.length][0],kit:Object.keys(TEAM.kits||{home:1})[0]||"home",num:String(numOf(n)||""),
+function fyDefault(n){const h=[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0),sk=(TEAM.fySkin||[]).filter(i=>FY_SKIN[i]);
+  return {skin:sk.length?sk[h%sk.length]:h%FY_SKIN.length,hc:(h>>1)%FY_HAIR.length,style:FY_STYLES[h%FY_STYLES.length][0],kit:Object.keys(TEAM.kits||{home:1})[0]||"home",num:String(numOf(n)||""),
     boots:"b-black",head:"",hands:"",arm:"",celeb:"c-stand",ch:[],made:false}}
-const fyLook=n=>Object.assign(fyDefault(n),FY.looks[n]||{});
+// a skin tone only counts once the family has made the footballer themselves; until then it follows the team default
+const fyLook=n=>{const d=fyDefault(n),s=FY.looks[n]||{},o=Object.assign({},d,s);if(!s.made)o.skin=d.skin;return o};
 // ---- loading: looks from the database (or this phone), and training counts ----
 function fyLoad(){const kids=canWrite?[]:myKids(),key=`${me?me.id:""}|${canWrite}|${kids.join(",")}`;if(FY.key===key||FY.busy)return;FY.key=key;FY.busy=true;
   players.forEach(p=>{try{const v=localStorage.getItem(SK+".fy."+p.name);if(v&&!FY.looks[p.name])FY.looks[p.name]=JSON.parse(v)}catch(e){}});
