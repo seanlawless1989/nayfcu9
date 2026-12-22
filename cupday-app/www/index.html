@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cupday</title>
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500 600;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600 800;src:url(fonts/barlow-condensed-800.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1710);--ink:light-dark(#10201a,#eef5ef);--mute:light-dark(#5b6b63,#9fb3a7);--line:light-dark(#dfe7e2,#24382c);--card:light-dark(#f3f7f4,#13241a);--grass:#1d7a45;--grass2:#165f36;--acc:#ff5a36;--chalk:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--grass);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:inherit;border:2px solid var(--line)}
+button.warn{background:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+a{color:var(--grass)}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.scroll{overflow-x:auto}
+
+/* hero: the pitch */
+header.hero{background:var(--grass);color:#fff;position:relative;overflow:hidden}
+header.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 80px,transparent 80px 160px)}
+header.hero::after{content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px;border:3px solid rgba(255,255,255,.18);border-radius:50%}
+.top{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 0 14px}
+.brand{display:flex;gap:10px;align-items:center;font-family:"Barlow Condensed";font-weight:800;font-size:26px;letter-spacing:.5px}
+.brand svg{width:34px;height:34px}
+.mode{display:flex;background:rgba(0,0,0,.2);border-radius:12px;padding:4px}
+.mode button{background:transparent;min-height:40px}
+.mode button[aria-pressed=true]{background:#fff;color:var(--grass2)}
+.tour{position:relative;z-index:1;padding:20px 0 26px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.tour h1{font-size:clamp(34px,6vw,52px)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:#dff3e6;font-weight:500}
+.now{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.mcard{background:#fff;color:#10201a;border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.mcard .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-weight:600}
+.mcard .sc{font-family:"Barlow Condensed";font-size:28px;font-weight:800;min-width:1.4em;text-align:center}
+.tag{font-size:13px;font-weight:600;color:var(--mute)}
+.mcard .tag{color:#5b6b63}
+.live{color:var(--acc)}
+.nowhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px}
+.nowhead h2{font-size:28px}
+
+nav.tabs{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:5;background:var(--grass2)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{flex:none;padding:14px 14px;color:#cfe8d8;text-decoration:none;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav.tabs a[aria-current=page]{color:#fff;border-color:var(--acc)}
+main{padding:22px 0 60px}
+section{display:grid;gap:18px}
+section h2{font-size:32px}
+.grid2{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.box{background:var(--card);border-radius:14px;padding:16px}
+.box h3{font-size:24px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.t,th.t{text-align:left}
+tr.q td:first-child{box-shadow:inset 4px 0 var(--grass)}
+td.pts{font-weight:800}
+.slot{display:grid;gap:8px;grid-template-columns:72px minmax(0,1fr);align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.time{font-family:"Barlow Condensed";font-size:24px;font-weight:800}
+.ms{display:grid;gap:8px}
+.m{display:grid;grid-template-columns:76px minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:8px 10px}
+.m .h{text-align:right;font-weight:600}.m .a{font-weight:600}
+.m .pitch{font-size:13px;color:var(--mute)}
+.m .score{display:flex;gap:4px;align-items:center}
+.m input{width:52px;text-align:center;padding:0 4px}
+.m .res{font-family:"Barlow Condensed";font-size:24px;font-weight:800;min-width:64px;text-align:center}
+.m.done{border-left:4px solid var(--grass)}
+.pens{grid-column:2/-1;display:flex;gap:8px;align-items:center;font-size:14px}
+.pens select{min-height:36px}
+@media(max-width:600px){.m{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.m .pitch{grid-column:1/-1}.pens{grid-column:1/-1}.slot{grid-template-columns:minmax(0,1fr)}}
+.bracket{display:flex;gap:18px;overflow-x:auto;padding-bottom:8px}
+.round{flex:0 0 240px;display:flex;flex-direction:column;justify-content:space-around;gap:14px}
+.round h3{font-size:22px}
+.bm{background:var(--card);border-radius:12px;overflow:hidden}
+.bm div{display:flex;justify-content:space-between;padding:8px 12px;gap:8px}
+.bm div+div{border-top:1px solid var(--line)}
+.bm .w{font-weight:800;color:var(--grass)}
+.bm small{display:block;padding:4px 12px;color:var(--mute);background:var(--line);font-size:13px}
+.champ{background:var(--acc);color:#fff;border-radius:14px;padding:16px;font-family:"Barlow Condensed";font-size:30px;font-weight:800}
+.form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.teams{display:grid;gap:8px}
+.team{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:8px}
+.team button{padding:0;background:transparent;color:var(--mute);border:2px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{color:var(--mute);font-size:14px}
+.hint{background:var(--card);border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px}
+.chip{display:inline-block;background:var(--grass);color:#fff;border-radius:6px;padding:0 6px;font-size:13px;font-weight:600;margin-right:6px}
+footer{border-top:2px solid var(--line);padding:18px 0 calc(40px + env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
+
+/* big screen */
+body.screen header.hero,body.screen nav.tabs,body.screen main,body.screen footer{display:none}
+#screen{display:none}
+body.screen #screen{display:grid;min-height:100vh;background:#0f3d24;color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));gap:20px;grid-template-rows:auto auto 1fr}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.sh h1{font-size:clamp(36px,5vw,64px)}
+.clock{font-family:"Barlow Condensed";font-size:clamp(36px,5vw,64px);font-weight:800}
+.sgrid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));align-content:start}
+.sbox{background:rgba(255,255,255,.08);border-radius:16px;padding:16px}
+.sbox h2{font-size:30px;margin-bottom:8px;color:#ffd9cf}
+.sbox table{font-size:20px}.sbox th{color:#b9d8c4}.sbox td,.sbox th{border-color:rgba(255,255,255,.12)}
+.big{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;font-size:clamp(20px,2.4vw,30px);font-weight:600;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.big .sc{font-family:"Barlow Condensed";font-weight:800;font-size:1.4em;background:#fff;color:#0f3d24;border-radius:10px;padding:0 12px}
+.big .h{text-align:right}
+.big small{grid-column:1/-1;text-align:center;font-size:16px;color:#b9d8c4}
+@media(prefers-reduced-motion:no-preference){.mcard,.m{transition:background .2s}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6h24v6a12 12 0 0 1-24 0z" fill="#fff"/><path d="M8 9H3a6 6 0 0 0 7 8M32 9h5a6 6 0 0 1-7 8" stroke="#fff" stroke-width="3" fill="none"/><rect x="17" y="22" width="6" height="7" fill="#fff"/><rect x="11" y="29" width="18" height="5" rx="1" fill="#ff5a36"/></svg>Cupday</div>
+      <div class="row">
+        <div class="mode" role="group" aria-label="View as">
+          <button id="mOrg" aria-pressed="true">Organiser</button>
+          <button id="mPub" aria-pressed="false">Spectator</button>
+        </div>
+        <button id="openScreen" class="ghost" style="color:#fff;border-color:rgba(255,255,255,.4)">Big screen</button>
+      </div>
+    </div>
+    <div class="tour">
+      <div>
+        <h1 id="tName">Tournament</h1>
+        <div class="meta" id="tMeta"></div>
+      </div>
+      <div>
+        <div class="nowhead"><h2 id="nowTitle">On now</h2><span id="nowNote" class="meta"></span></div>
+        <div class="now" id="now"></div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
+<main><div class="wrap" id="view"></div></main>
+<footer><div class="wrap">Cupday saves everything on this phone, so it works with no signal at the side of the pitch. Nothing is sent anywhere. <a href="#about">About and help</a></div></footer>
+<div id="screen"></div>
+
+<script>
+{
+const KEY='cupday.v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GL='ABCDEFGH';
+let uid=1;const nid=()=>'x'+(Date.now().toString(36))+(uid++);
+
+/* ---------- sample tournament ---------- */
+function sample(){
+  const names=['Sample Town','Riverside Rovers','Oakfield Athletic','Millbrook Juniors','Hillcrest FC','Castle Vale Colts','Northgate Youth','Westfield Wanderers'];
+  const s={sample:true,name:'Spring Sixes U10',date:'2027-04-17',venue:'Sample Town Rec',start:'09:30',len:10,gap:2,pitches:2,groups:2,adv:2,third:false,hideScores:false,delay:0,
+    teams:names.map((n,i)=>({id:'t'+i,name:n,g:0})),matches:[]};
+  drawGroups(s);build(s);
+  const res=[[2,1],[0,0],[3,0],[1,1],[0,2],[2,2],[1,0],[4,1]];
+  s.matches.filter(m=>m.stage==='g').slice(0,8).forEach((m,i)=>{m.hs=res[i][0];m.as=res[i][1]});
+  return s;
+}
+function drawGroups(s){
+  const t=[...s.teams];
+  t.forEach((x,i)=>{const r=Math.floor(i/s.groups),c=i%s.groups;x.g=r%2?s.groups-1-c:c});
+}
+function shuffleDraw(s){
+  const t=s.teams;for(let i=t.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[t[i],t[j]]=[t[j],t[i]]}
+  drawGroups(s);
+}
+
+/* ---------- schedule ---------- */
+function rr(ids){
+  const a=[...ids];if(a.length%2)a.push(null);
+  const n=a.length,rounds=[];
+  for(let r=0;r<n-1;r++){
+    const ms=[];
+    for(let i=0;i<n/2;i++){const h=a[i],w=a[n-1-i];if(h&&w)ms.push(r%2?[w,h]:[h,w])}
+    rounds.push(ms);a.splice(1,0,a.pop());
+  }
+  return rounds;
+}
+function bracketOrder(n){let o=[0,1];while(o.length<n){const m=o.length*2;o=o.flatMap(s=>[s,m-1-s])}return o}
+function build(s){
+  const P=Math.max(1,+s.pitches||1);
+  const byG=[...Array(+s.groups)].map((_,g)=>rr(s.teams.filter(t=>t.g===g).map(t=>t.id)));
+  const queue=[];const maxR=Math.max(0,...byG.map(r=>r.length));
+  for(let r=0;r<maxR;r++)byG.forEach((rs,g)=>(rs[r]||[]).forEach(([h,a])=>queue.push({id:nid(),stage:'g',g,h,a,hs:null,as:null})));
+  const out=[];let slot=0,last=new Set();
+  while(queue.length){
+    const used=new Set(),pick=[];
+    for(const pass of [0,1])for(let i=0;i<queue.length&&pick.length<P;i++){
+      const m=queue[i];if(pick.includes(m)||used.has(m.h)||used.has(m.a))continue;
+      if(pass===0&&(last.has(m.h)||last.has(m.a)))continue;
+      pick.push(m);used.add(m.h);used.add(m.a);
+    }
+    pick.forEach((m,i)=>{m.slot=slot;m.pitch=i;queue.splice(queue.indexOf(m),1);out.push(m)});
+    last=used;slot++;
+  }
+  // knockout
+  const q=(+s.groups)*(+s.adv);
+  if(q>=2){
+    let size=1;while(size*2<=q)size*=2;
+    const seeds=[];for(let p=1;p<=s.adv;p++)for(let g=0;g<s.groups;g++)seeds.push({seed:[g,p]});
+    const order=bracketOrder(size);let prev=[];let r=0;
+    for(let i=0;i<size;i+=2)prev.push({id:nid(),stage:'k',r,h:seeds[order[i]],a:seeds[order[i+1]],hs:null,as:null,pens:''});
+    const all=[prev];
+    while(prev.length>1){r++;const nx=[];for(let i=0;i<prev.length;i+=2)nx.push({id:nid(),stage:'k',r,h:{win:prev[i].id},a:{win:prev[i+1].id},hs:null,as:null,pens:''});all.push(nx);prev=nx}
+    if(s.third&&all.length>1){const sf=all[all.length-2];all[all.length-1].unshift({id:nid(),stage:'k',r,third:true,h:{lose:sf[0].id},a:{lose:sf[1].id},hs:null,as:null,pens:''})}
+    all.forEach(rd=>{for(let i=0;i<rd.length;i+=P){rd.slice(i,i+P).forEach((m,j)=>{m.slot=slot;m.pitch=j;out.push(m)});slot++}});
+  }
+  s.matches=out;
+}
+
+/* ---------- results ---------- */
+const T=id=>S.teams.find(t=>t.id===id);
+const played=m=>m.hs!==null&&m.hs!==''&&m.as!==null&&m.as!=='';
+function table(g){
+  const rows=S.teams.filter(t=>t.g===g).map(t=>({t,p:0,w:0,d:0,l:0,f:0,a:0,pts:0}));
+  const R=id=>rows.find(r=>r.t.id===id);
+  S.matches.filter(m=>m.stage==='g'&&m.g===g&&played(m)).forEach(m=>{
+    const h=R(m.h),a=R(m.a),x=+m.hs,y=+m.as;if(!h||!a)return;
+    h.p++;a.p++;h.f+=x;h.a+=y;a.f+=y;a.a+=x;
+    if(x>y){h.w++;a.l++;h.pts+=3}else if(x<y){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}
+  });
+  return rows.sort((p,q)=>q.pts-p.pts||(q.f-q.a)-(p.f-p.a)||q.f-p.f||p.t.name.localeCompare(q.t.name));
+}
+const groupDone=g=>S.matches.filter(m=>m.stage==='g'&&m.g===g).every(played);
+function winner(m,lose){
+  if(!played(m))return null;const h=resolve(m.h),a=resolve(m.a);if(!h||!a)return null;
+  let w=+m.hs>+m.as?'h':+m.hs<+m.as?'a':m.pens;if(!w)return null;
+  if(lose)w=w==='h'?'a':'h';return w==='h'?h:a;
+}
+function resolve(ref){
+  if(typeof ref==='string')return ref;
+  if(!ref)return null;
+  if(ref.seed){const[g,p]=ref.seed;if(!groupDone(g))return null;return table(g)[p-1]?.t.id||null}
+  const m=S.matches.find(x=>x.id===(ref.win||ref.lose));return m?winner(m,!!ref.lose):null;
+}
+function label(ref){
+  const id=resolve(ref);if(id)return T(id)?.name||'?';
+  if(ref.seed){const[g,p]=ref.seed;return(p===1?'Winner':p===2?'Runner-up':p+'th')+' Group '+GL[g]}
+  const m=S.matches.find(x=>x.id===(ref.win||ref.lose));return(ref.lose?'Loser ':'Winner ')+(m?roundName(m):'');
+}
+const kos=()=>S.matches.filter(m=>m.stage==='k');
+function roundName(m){
+  if(m.third)return'3rd place';
+  const n=kos().filter(x=>x.r===m.r&&!x.third).length;
+  return n===1?'Final':n===2?'Semi-final':n===4?'Quarter-final':'Round of '+n*2;
+}
+const nameOf=(m,side)=>m.stage==='g'?(T(m[side])?.name||'?'):label(m[side]);
+
+/* ---------- time ---------- */
+function slotTime(slot){
+  const[h,mi]=(S.start||'09:00').split(':').map(Number);
+  const t=h*60+mi+slot*((+S.len)+(+S.gap))+(+S.delay||0);
+  return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+const slots=()=>[...new Set(S.matches.map(m=>m.slot))].sort((a,b)=>a-b);
+const currentSlot=()=>{const o=S.matches.filter(m=>!played(m)).map(m=>m.slot);return o.length?Math.min(...o):null};
+const pitchName=i=>'Pitch '+(i+1);
+const ukDate=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`};
+
+/* ---------- state ---------- */
+let S,mode='org',tab='today',pending=0;
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.teams)return j}catch(e){}
+  return sample();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const pub=()=>mode==='pub';
+const hide=()=>pub()&&S.hideScores;
+
+/* ---------- render ---------- */
+const TABS=[['today','Today'],['schedule','Schedule'],['tables','Groups'],['knockout','Knockout'],['teams','Teams',1],['setup','Setup',1],['about','Help']];
+function render(){
+  $('mOrg').setAttribute('aria-pressed',!pub());$('mPub').setAttribute('aria-pressed',pub());
+  if(pub()&&TABS.find(t=>t[0]===tab)?.[2])tab='today';
+  $('tabs').innerHTML=TABS.filter(t=>!(t[2]&&pub())).map(([k,n])=>`<a href="#${k}" ${k===tab?'aria-current="page"':''}>${n}</a>`).join('');
+  $('tName').textContent=S.name;
+  $('tMeta').innerHTML=[ukDate(S.date),S.venue,`${S.teams.length} teams`,`${S.pitches} pitch${S.pitches>1?'es':''}`,`${S.len} min games`].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
+  hero();
+  $('view').innerHTML=({today,schedule,tables,knockout,teams,setup,about})[tab]();
+  if(document.body.classList.contains('screen'))screen();
+  save();
+}
+function hero(){
+  const cs=currentSlot();
+  if(cs===null){
+    const f=kos().find(m=>!m.third&&roundName(m)==='Final');const w=f&&winner(f);
+    $('nowTitle').textContent='Full time';$('nowNote').textContent='';
+    $('now').innerHTML=w?`<div class="champ">🏆 ${esc(T(w).name)} win the ${esc(S.name)}</div>`:'<div class="mcard">All games played.</div>';return;
+  }
+  $('nowTitle').textContent='On now · '+slotTime(cs);
+  $('nowNote').textContent=S.delay?`Running ${S.delay} min late`:'';
+  $('now').innerHTML=S.matches.filter(m=>m.slot===cs).map(m=>`<div class="mcard"><span class="tag">${pitchName(m.pitch)} · ${m.stage==='g'?'Group '+GL[m.g]:roundName(m)}</span>
+    <div class="row"><span>${esc(nameOf(m,'h'))}</span><span class="sc">${hide()?'':esc(m.hs??'–')}</span></div>
+    <div class="row"><span>${esc(nameOf(m,'a'))}</span><span class="sc">${hide()?'':esc(m.as??'–')}</span></div></div>`).join('');
+}
+function matchRow(m){
+  const stage=m.stage==='g'?'Group '+GL[m.g]:roundName(m);
+  const h=esc(nameOf(m,'h')),a=esc(nameOf(m,'a'));
+  let mid;
+  if(pub()){mid=`<span class="res">${hide()?(played(m)?'Played':'v'):played(m)?esc(m.hs)+' – '+esc(m.as):'v'}</span>`}
+  else mid=`<span class="score"><input aria-label="${h} goals" inputmode="numeric" data-id="${m.id}" data-s="hs" value="${esc(m.hs??'')}"> <input aria-label="${a} goals" inputmode="numeric" data-id="${m.id}" data-s="as" value="${esc(m.as??'')}"></span>`;
+  let pens='';
+  if(m.stage==='k'&&played(m)&&+m.hs===+m.as){
+    pens=pub()?(m.pens?`<div class="pens">${esc(m.pens==='h'?h:a)} win on penalties</div>`:''):`<div class="pens">Draw. Who won on penalties? <select data-pens="${m.id}"><option value="">Pick</option><option value="h" ${m.pens==='h'?'selected':''}>${h}</option><option value="a" ${m.pens==='a'?'selected':''}>${a}</option></select></div>`;
+  }
+  return`<div class="m ${played(m)?'done':''}"><span class="pitch">${pitchName(m.pitch)}<br>${esc(stage)}</span><span class="h">${h}</span>${mid}<span class="a">${a}</span>${pens}</div>`;
+}
+function slotList(filter){
+  return slots().map(s=>{const ms=S.matches.filter(m=>m.slot===s&&filter(m));if(!ms.length)return'';
+    return`<div class="slot"><span class="time">${slotTime(s)}</span><div class="ms">${ms.map(matchRow).join('')}</div></div>`}).join('');
+}
+function today(){
+  const cs=currentSlot();
+  const next=cs===null?[]:slots().filter(s=>s>=cs).slice(0,3);
+  const recent=S.matches.filter(played).sort((a,b)=>b.slot-a.slot).slice(0,6);
+  return`<section>
+  ${S.sample&&!pub()?'<div class="hint">This is a sample tournament to play with. Start your own in <a href="#setup">Setup</a>.</div>':''}${pub()?'':`<div class="hint">Type scores straight into the boxes. Tables, the knockout draw and the big screen update as you go. <span class="row" style="margin-top:8px"><button class="ghost" data-act="late">Running late +5 min</button><button class="ghost" data-act="copy">Copy results</button>${S.delay?'<button class="ghost" data-act="ontime">Back on time</button>':''}</span></div>`}
+  <div class="grid2">
+   <div><h2>Coming up</h2>${next.length?next.map(s=>`<div class="slot"><span class="time">${slotTime(s)}</span><div class="ms">${S.matches.filter(m=>m.slot===s).map(matchRow).join('')}</div></div>`).join(''):'<p>No games left.</p>'}</div>
+   <div><h2>Latest results</h2>${recent.length?recent.map(m=>`<div class="slot"><span class="time">${slotTime(m.slot)}</span><div class="ms">${matchRow(m)}</div></div>`).join(''):'<p class="note">No results yet.</p>'}</div>
+  </div></section>`;
+}
+function schedule(){
+  return`<section><h2>Schedule</h2><p class="note">${S.matches.length} games across ${S.pitches} pitch${S.pitches>1?'es':''}, ${S.len} minutes each with ${S.gap} minutes changeover. Finishes about ${slotTime(Math.max(...slots())+1)}.</p>${slotList(()=>true)}</section>`;
+}
+function tableHTML(g,big){
+  const rows=table(g);
+  return`<table class="${big?'':'stack'}"><thead><tr><th class="t">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<S.adv?'q':''}"><td class="t">${i+1}. ${esc(r.t.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f-r.a>0?'+':''}${r.f-r.a}</td><td class="pts">${r.pts}</td></tr>`).join('')}</tbody></table>`;
+}
+function tables(){
+  const gs=[...Array(+S.groups).keys()];
+  if(hide())return`<section><h2>Groups</h2><p class="note">The organiser has chosen not to show scores or tables at this tournament.</p><div class="grid2">${gs.map(g=>`<div class="box"><h3>Group ${GL[g]}</h3>${S.teams.filter(t=>t.g===g).map(t=>`<div>${esc(t.name)}</div>`).join('')}</div>`).join('')}</div></section>`;
+  return`<section><h2>Groups</h2><p class="note">3 points for a win, 1 for a draw. Then goal difference, then goals scored. ${S.adv?`Top ${S.adv} in each group go through (green edge).`:''}</p><div class="grid2">${gs.map(g=>`<div class="box"><h3>Group ${GL[g]}${groupDone(g)?' · final':''}</h3>${tableHTML(g)}</div>`).join('')}</div></section>`;
+}
+function knockout(){
+  const ks=kos();
+  if(!ks.length)return`<section><h2>Knockout</h2><p class="note">This tournament is groups only. Change it in Setup.</p></section>`;
+  const rs=[...new Set(ks.map(m=>m.r))];
+  const f=ks.find(m=>!m.third&&roundName(m)==='Final');const w=f&&winner(f);
+  return`<section><h2>Knockout</h2>${w?`<div class="champ">🏆 Winners: ${esc(T(w).name)}</div>`:'<p class="note">Places fill in as soon as each group is finished.</p>'}
+  <div class="bracket">${rs.map(r=>`<div class="round"><h3>${roundName(ks.find(m=>m.r===r&&!m.third)||ks.find(m=>m.r===r))}${ks.filter(m=>m.r===r&&!m.third).length>1?'s':''}</h3>${ks.filter(m=>m.r===r).map(m=>{const ww=winner(m);const sd=k=>{const id=resolve(m[k]);return`<div class="${ww&&ww===id?'w':''}"><span>${esc(label(m[k]))}</span><b>${hide()?'':esc(m[k==='h'?'hs':'as']??'')}</b></div>`};return`<div class="bm"><small>${slotTime(m.slot)} · ${pitchName(m.pitch)}${m.third?' · 3rd place':''}</small>${sd('h')}${sd('a')}</div>`}).join('')}</div>`).join('')}</div>
+  ${pub()?'':`<h3>Enter knockout scores</h3>${slotList(m=>m.stage==='k')}`}</section>`;
+}
+function teams(){
+  return`<section><h2>Teams and groups</h2><p class="note">${S.teams.length} teams in ${S.groups} group${S.groups>1?'s':''}. Change a team's group with its dropdown, or redraw. Changing groups rebuilds the schedule and clears scores.</p>
+  <div class="teams">${S.teams.map(t=>`<div class="team"><input aria-label="Team name" data-team="${t.id}" value="${esc(t.name)}"><select aria-label="Group" data-tg="${t.id}">${[...Array(+S.groups).keys()].map(g=>`<option value="${g}" ${t.g===g?'selected':''}>Group ${GL[g]}</option>`).join('')}</select><button aria-label="Remove ${esc(t.name)}" data-del="${t.id}">✕</button></div>`).join('')}</div>
+  <form id="addTeam" class="row"><input id="newTeam" placeholder="Add a team" aria-label="New team name" style="flex:1"><button>Add team</button></form>
+  <div class="row"><button class="ghost" data-act="draw">Random draw</button><button class="ghost" data-act="rebuild">Rebuild schedule</button></div></section>`;
+}
+function setup(){
+  const f=(id,l,v,t='text',x='')=>`<label>${l}<input id="${id}" type="${t}" value="${esc(v)}" ${x}></label>`;
+  const sel=(id,l,v,o)=>`<label>${l}<select id="${id}">${o.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  const groupsTotal=S.matches.filter(m=>m.stage==='g').length;
+  return`<section><h2>Setup</h2>
+  <div class="box"><h3>Tournament</h3><div class="form">${f('sName','Name',S.name)}${f('sDate','Date',S.date,'date')}${f('sVenue','Venue',S.venue)}${f('sStart','First kick-off',S.start,'time')}</div></div>
+  <div class="box"><h3>Format</h3><div class="form">
+   ${sel('sLen','Game length',S.len,[5,6,7,8,10,12,15,20,25,30].map(n=>[n,n+' min']))}
+   ${sel('sGap','Changeover',S.gap,[0,1,2,3,5,10].map(n=>[n,n+' min']))}
+   ${sel('sPitches','Pitches',S.pitches,[1,2,3,4,5,6,8].map(n=>[n,n]))}
+   ${sel('sGroups','Groups',S.groups,[1,2,3,4,6,8].map(n=>[n,n]))}
+   ${sel('sAdv','Through from each group',S.adv,[[0,'None, groups only'],[1,'Top 1'],[2,'Top 2'],[3,'Top 3'],[4,'Top 4']])}
+   ${sel('sThird','3rd place game',S.third?1:0,[[0,'No'],[1,'Yes']])}
+  </div><p class="note">Now: ${groupsTotal} group games and ${kos().length} knockout games, finishing about ${slotTime(Math.max(0,...slots())+1)}. Saving the format rebuilds the schedule and clears scores.</p>
+  <div class="row"><button data-act="saveFormat" id="saveFormat">Save format and rebuild</button></div></div>
+  <div class="box"><h3>Fair play</h3><label style="display:flex;flex-direction:row;gap:10px;align-items:center"><input type="checkbox" id="sHide" style="min-height:24px;width:24px" ${S.hideScores?'checked':''}> Hide scores and tables from spectators (FA mini-soccer, U7 to U11)</label><p class="note">You still record results so the knockout draw works.</p></div>
+  <div class="box"><h3>Start again</h3><div class="row"><button class="ghost" data-act="sample">Load the sample tournament</button><button class="warn" data-act="blank">New empty tournament</button></div></div>
+  </section>`;
+}
+function about(){
+  return`<section><h2>Help</h2>
+  <div class="grid2">
+  <div class="box"><h3>Running a tournament</h3><ol>
+   <li>In <b>Setup</b>, give it a name, date and first kick-off, then pick game length, pitches, groups and how many go through.</li>
+   <li>In <b>Teams</b>, add every team. Use Random draw or move teams between groups.</li>
+   <li>On the day, type scores into the boxes on <b>Today</b>. Tables and the knockout draw fill in by themselves.</li>
+   <li>Behind time? Tap <b>Running late +5 min</b> and every kick-off moves back.</li>
+   <li>Tap <b>Big screen</b> and mirror your phone to a TV for the clubhouse.</li>
+  </ol></div>
+  <div class="box"><h3>Your data</h3><p>Cupday has no accounts and collects nothing. Your tournament is saved only on this phone. Deleting the app deletes it.</p><p>Questions or ideas: hello@touchlinetales.club</p><p class="note">Made by Touchline Tales. Fonts: Barlow, SIL Open Font License.</p></div>
+  </div></section>`;
+}
+function screen(){
+  const cs=currentSlot();
+  const nowMs=cs===null?[]:S.matches.filter(m=>m.slot===cs);
+  const nxt=cs===null?null:slots().find(s=>s>cs);
+  const big=m=>`<div class="big"><span class="h">${esc(nameOf(m,'h'))}</span><span class="sc">${S.hideScores?'v':esc(m.hs??0)+' – '+esc(m.as??0)}</span><span>${esc(nameOf(m,'a'))}</span><small>${pitchName(m.pitch)} · ${m.stage==='g'?'Group '+GL[m.g]:roundName(m)}</small></div>`;
+  const d=new Date();
+  $('screen').innerHTML=`<div class="sh"><h1>${esc(S.name)}</h1><span class="clock">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span><button class="ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" id="closeScreen">Close</button></div>
+  <div class="sgrid"><div class="sbox"><h2>${cs===null?'Full time':'On now · '+slotTime(cs)}</h2>${nowMs.map(big).join('')||'<p>All games played.</p>'}</div>
+  <div class="sbox"><h2>${nxt!=null?'Next · '+slotTime(nxt):'Next'}</h2>${nxt!=null?S.matches.filter(m=>m.slot===nxt).map(m=>`<div class="big"><span class="h">${esc(nameOf(m,'h'))}</span><span>v</span><span>${esc(nameOf(m,'a'))}</span><small>${pitchName(m.pitch)}</small></div>`).join(''):'<p>Nothing after this.</p>'}</div></div>
+  <div class="sgrid">${S.hideScores?'':[...Array(+S.groups).keys()].map(g=>`<div class="sbox"><h2>Group ${GL[g]}</h2>${tableHTML(g,1)}</div>`).join('')}</div>`;
+}
+
+function resultsText(){
+  const L=[S.name+(S.date?' ('+ukDate(S.date)+')':''),''];
+  S.matches.filter(played).sort((a,b)=>a.slot-b.slot).forEach(m=>{L.push((m.stage==='g'?'Group '+GL[m.g]:roundName(m))+': '+nameOf(m,'h')+' '+(S.hideScores?'v':m.hs+'-'+m.as)+' '+nameOf(m,'a')+(m.pens?' ('+nameOf(m,m.pens)+' win on pens)':''))});
+  const f=kos().find(m=>!m.third&&roundName(m)==='Final');const w=f&&winner(f);if(w)L.push('','Winners: '+T(w).name);
+  if(L.length===2)L.push('No results yet.');
+  return L.join('\n');
+}
+/* ---------- events ---------- */
+function go(){const h=location.hash.slice(1);if(h==='screen'){document.body.classList.add('screen');screen();return}document.body.classList.remove('screen');if(TABS.some(t=>t[0]===h))tab=h;render()}
+addEventListener('hashchange',go);
+$('mOrg').addEventListener('click',()=>{mode='org';render()});
+$('mPub').addEventListener('click',()=>{mode='pub';render()});
+$('openScreen').addEventListener('click',()=>{location.hash='screen'});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='closeScreen'){location.hash=tab;return}
+  const del=b.dataset.del;
+  if(del){S.teams=S.teams.filter(t=>t.id!==del);build(S);render();return}
+  const act=b.dataset.act;if(!act)return;
+  const sure=()=>{if(b.dataset.armed)return true;b.dataset.armed=1;const o=b.textContent;b.textContent='Tap again to confirm';setTimeout(()=>{if(b.isConnected){b.textContent=o;delete b.dataset.armed}},4000);return false};
+  if(act==='copy'){const t=resultsText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copied. Paste into WhatsApp'},()=>{b.textContent="Couldn't copy"});setTimeout(()=>{if(b.isConnected)b.textContent='Copy results'},3000)}
+  if(act==='late'){S.delay=(+S.delay||0)+5;render()}
+  if(act==='ontime'){S.delay=0;render()}
+  if(act==='draw'&&sure()){shuffleDraw(S);build(S);render()}
+  if(act==='rebuild'&&sure()){build(S);render()}
+  if(act==='sample'&&sure()){S=sample();render()}
+  if(act==='blank'&&sure()){S={name:'New tournament',date:'',venue:'',start:'10:00',len:10,gap:2,pitches:2,groups:1,adv:0,third:false,hideScores:false,delay:0,teams:[],matches:[]};tab='teams';location.hash='teams';render()}
+  if(act==='saveFormat'&&sure()){
+    S.len=+$('sLen').value;S.gap=+$('sGap').value;S.pitches=+$('sPitches').value;S.groups=+$('sGroups').value;S.adv=+$('sAdv').value;S.third=$('sThird').value==='1';
+    S.teams.forEach(t=>{if(t.g>=S.groups)t.g=0});drawGroups(S);build(S);render();
+  }
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='addTeam')return;e.preventDefault();
+  const n=$('newTeam').value.trim();if(!n)return;
+  const counts=[...Array(+S.groups).keys()].map(g=>S.teams.filter(t=>t.g===g).length);
+  S.teams.push({id:nid(),name:n.slice(0,40),g:counts.indexOf(Math.min(...counts))});build(S);render();$('newTeam')?.focus();
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.s){const m=S.matches.find(x=>x.id===el.dataset.id);const v=el.value.trim();m[el.dataset.s]=v===''?null:Math.max(0,Math.min(99,parseInt(v)||0));if(!(played(m)&&+m.hs===+m.as))m.pens='';save();hero();pending=1;setTimeout(()=>{const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.s)){pending=0;render()}},0);return}
+  if(el.dataset.pens){S.matches.find(x=>x.id===el.dataset.pens).pens=el.value;render();return}
+  if(el.dataset.team){const t=T(el.dataset.team);t.name=el.value.trim().slice(0,40)||t.name;render();return}
+  if(el.dataset.tg){T(el.dataset.tg).g=+el.value;build(S);render();return}
+  const map={sName:'name',sDate:'date',sVenue:'venue',sStart:'start'};
+  if(map[el.id]){S[map[el.id]]=el.value;render();return}
+  if(el.id==='sHide'){S.hideScores=el.checked;render()}
+});
+document.addEventListener('focusout',e=>{if(pending&&e.target.dataset?.s&&!(e.relatedTarget&&e.relatedTarget.dataset?.s)){pending=0;setTimeout(render,0)}});
+setInterval(()=>{if(document.body.classList.contains('screen'))screen()},30000);
+
+S=load();go();
+try{const sb=window.Capacitor?.Plugins?.StatusBar;sb&&sb.setStyle({style:'DARK'})}catch(e){}
+}
+</script>
+</body>
+</html>

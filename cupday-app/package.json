@@ -1,0 +1,20 @@
+{
+  "name": "cupday-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cupday, a free football tournament manager for iPhone: groups, timed schedule over pitches, scores, tables and knockouts. Works offline; everything is saved on the phone.",
+  "scripts": {
+    "sync": "cap sync",
+    "assets": "capacitor-assets generate --ios --iconBackgroundColor '#1d7a45' --splashBackgroundColor '#1d7a45' --splashBackgroundColorDark '#1d7a45'"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.6.3"
+  }
+}

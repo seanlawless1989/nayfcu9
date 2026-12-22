@@ -1,0 +1,16 @@
+{
+  "appId": "club.touchlinetales.cupday",
+  "appName": "Cupday",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1d7a45"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#1d7a45",
+      "showSpinner": false
+    }
+  }
+}
