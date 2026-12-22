@@ -1179,3 +1179,52 @@ body.wr-on{overflow:hidden}
 #wr .wrvs .now{background:#fff;color:#14182E}
 #wr .wrvs .big{font-size:46px}
 #wr .wrshare{margin-top:18px;background:#fff;color:#14182E;border:0;border-radius:26px;min-height:52px;font-family:var(--display);font-size:18px;text-transform:uppercase;cursor:pointer;position:relative;z-index:7}
+/* Wrapped pictures (22 Dec 2026): footballers, kit shirts, pins, photos, drawings */
+#wr .wrslide>*{position:relative;z-index:1}
+#wr .wrslide>.wrshare{z-index:7}
+#wr .wrpitch{position:absolute!important;inset:60px 18px 18px;width:calc(100% - 36px);height:calc(100% - 78px);opacity:.12;z-index:0!important;pointer-events:none}
+#wr .wrcorner{position:absolute!important;right:14px;top:70px;z-index:0!important;pointer-events:none;opacity:.95}
+#wr .wrcorner.big2{top:120px}
+#wr .wrcorner.low{top:128px}
+#wr .wrarrow{position:absolute!important;right:10px;bottom:90px;width:150px;opacity:.9;z-index:0!important}
+#wr .wrcorner .wrtrophy{width:96px}
+#wr .wrcorner .fyav{filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+#wr .wrshirt{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+#wr .wrrow .nm{width:64px}
+#wr .wrdots{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+#wr .wrdots i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-style:normal;line-height:1}
+#wr .wrball{position:absolute!important;right:-26px;top:58px;font-size:150px;opacity:.18;transform:rotate(-18deg);z-index:0!important}
+#wr .wrheads{display:flex;flex-wrap:wrap;gap:4px;margin-top:16px}
+#wr .wrheads span{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.16);overflow:hidden;display:grid;place-items:center}
+#wr .wrcollage.top{position:relative;height:200px;margin-top:14px}
+#wr .wrcollage.top img{position:absolute;width:46%;aspect-ratio:1;object-fit:cover;border:6px solid #fff;border-radius:6px;box-shadow:0 8px 18px rgba(0,0,0,.35);transform:rotate(var(--r))}
+#wr .wrcollage.top img:nth-child(1){left:0;top:10px}#wr .wrcollage.top img:nth-child(2){left:30%;top:0;z-index:2}#wr .wrcollage.top img:nth-child(3){right:0;top:20px}
+#wr .wrcollage.top img:nth-child(4){left:12%;top:70px;z-index:3}#wr .wrcollage.top img:nth-child(5){right:8%;top:80px;z-index:4}
+#wr .wrcollage.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:auto;padding-top:14px}
+#wr .wrcollage.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:3px solid #fff;transform:rotate(calc(var(--r) / 3))}
+#wr .wrstep{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+#wr .wrstep>div{width:100%}
+#wr .wrav{display:block;margin-bottom:-4px}
+#wr .wrpod{gap:6px}
+#wr .wrgoal{position:relative;margin-top:auto;height:150px}
+#wr .wrgoal>svg{position:absolute;inset:0;width:100%;height:100%}
+#wr .wrgk{position:absolute;inset:auto 0 -4px;display:flex;justify-content:center;align-items:flex-end;gap:2px}
+#wr .wrgrid.three{grid-template-columns:repeat(3,1fr);margin-top:12px}
+#wr .wrgrid.three .big{font-size:34px}
+#wr .wrfaces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;margin-top:auto;padding-top:12px}
+#wr .wrfaces span{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+#wr .wrfaces span>svg{background:rgba(255,255,255,.55);border-radius:50%}
+#wr .wrfaces b{position:absolute;top:0;right:0;background:#fff;color:#14182E;border-radius:10px;padding:1px 5px;font-size:11px}
+#wr .wrfaces small{font-size:12px;font-weight:600;opacity:1}
+#wr .wrpinrow{display:flex;align-items:center;gap:10px}
+#wr .wrpinrow .fypin{flex:none}
+#wr .wrsquad{display:flex;flex-wrap:wrap;justify-content:center;gap:0;margin:16px -8px 0}
+#wr .wrsquad span{width:62px;margin:0 -6px}
+#wr .wrhero{display:flex;justify-content:center;margin-top:8px}
+#wr .wrhero .fyav{filter:drop-shadow(0 10px 16px rgba(0,0,0,.3))}
+#wr .wrhero.sm{margin-top:auto}
+#wr .wrnumname{margin-top:-8px}
+#wr .wrconf{position:absolute!important;inset:0;overflow:hidden;pointer-events:none;z-index:0!important}
+#wr .wrconf i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;opacity:.9;animation:wrFall linear infinite}
+@keyframes wrFall{to{transform:translateY(110dvh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){#wr .wrconf{display:none}}
