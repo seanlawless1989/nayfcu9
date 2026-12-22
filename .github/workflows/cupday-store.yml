@@ -1,0 +1,41 @@
+# Uploads Cupday's App Store screenshots (cupday-app/store/screenshots/en-GB, 1320x2868 = 6.9" iPhone)
+# to App Store Connect with fastlane deliver, using the same App Store Connect API key secrets as the app builds.
+name: Upload Cupday screenshots
+on:
+  push:
+    branches: [claude/project-thread-cwpp6f]
+    paths: [cupday-app/store/**, .github/workflows/cupday-store.yml]
+  workflow_dispatch:
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: gem install fastlane --no-document
+      - name: API key
+        env:
+          P8: ${{ secrets.ASC_KEY_P8_B64 }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, re, base64, json
+          t = os.environ.get("P8", "").replace("\r", "")
+          if "BEGIN PRIVATE KEY" not in t:
+              try: t = base64.b64decode(re.sub(r"\s", "", t)).decode()
+              except Exception: pass
+          m = re.search(r"-----BEGIN PRIVATE KEY-----(.*?)-----END PRIVATE KEY-----", t, re.S)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", m.group(1) if m else t)
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(body[i:i+64] for i in range(0, len(body), 64)) + "\n-----END PRIVATE KEY-----\n"
+          json.dump({"key_id": os.environ["KID"], "issuer_id": os.environ["ISS"], "key": pem, "in_house": False},
+                    open(os.path.join(os.environ["RUNNER_TEMP"], "asc.json"), "w"))
+          PY
+      - name: Upload screenshots
+        run: |
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" --app_identifier club.touchlinetales.cupday \
+            --platform ios --app_version 1.0 --skip_binary_upload true --skip_metadata true --skip_app_version_update true \
+            --screenshots_path cupday-app/store/screenshots --overwrite_screenshots true --force true \
+            --run_precheck_before_submit false
