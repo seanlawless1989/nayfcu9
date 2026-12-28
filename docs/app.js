@@ -2446,7 +2446,7 @@ function livePublic(){return {locked:!!LV.locked,status:LV.status,half:LV.half,h
 async function livePush(extra){const m=matches.find(x=>x.id===LV.id);if(!m)return;if(m.practice){m.live=livePublic();return}
   const body=Object.assign({played:m.played||{},assists:m.assists||{},us:m.us??0,them:m.them??0,keepers:m.keepers||{},live:livePublic(),check:""},RUGBY?{kicks:m.kicks||{}}:{},extra||{});
   const id=LV.id,last=(LV.events[LV.events.length-1]||{}).k;
-  m.live=body.live;try{await db.collection("matches").doc(id).update(body);if(["ko","goal","them","sub","gk","ht","ft"].includes(last))alNotify(id)}catch(e){toast("Saved on this phone. It'll sync when you're back online.")}}
+  m.live=body.live;try{const r=await db.collection("matches").doc(id).update(body);if(r!=="queued"&&["ko","goal","them","sub","gk","ht","ft"].includes(last))alNotify(id)}catch(e){toast("Couldn't save that to the database. It's still on this phone.")}}
 function minuteOf(L,at){if(!L||!L.halfStart)return "";const len=+L.halfLen||20;const el=Math.max(0,Math.floor(((at||Date.now())-L.halfStart)/60000))+1;
   if(L.status==="ht")return "HT";if(L.status==="ft")return "FT";
   const base=L.half===2?len:0;return el>len?`${base+len}+${el-len}'`:`${base+el}'`}
@@ -3613,13 +3613,20 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){const p=document.qu
   if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".mdl[data-mdid]")&&!e.target.closest(".bp,.mdpop")){e.preventDefault();medalInfo(e.target)}});
 const mdNice=d=>ukDate(d);
 // progress towards the next counting medals a player hasn't won yet, closest first
+// medals for a run of games (in a row) and the run each one counts, so "Next to win" and "So close!" can show them too
+const MD_RUNS={sc2:["scRun",2],sc3:["scRun",3],sc5:["scRun",5],run5:["apRun",5],run10:["apRun",10],wrun3:["wRun",3],unb5:["uRun",5]};
 function nextMedals(n,k){const c=medalsFor(seasonMatches()),o=c.stat[n]||{},w=c.won[n]||{};const shown=new Set(mdShown().map(d=>d.id));
   const best={};mdShown().filter(d=>d.stat&&!w[d.id]&&shown.has(d.id)).forEach(d=>{if(!best[d.stat]||d.at<best[d.stat].at)best[d.stat]=d});
+  mdShown().filter(d=>MD_RUNS[d.id]&&!w[d.id]).forEach(d=>{const [st,at]=MD_RUNS[d.id];if(!(o[st]>0))return;const kk="run:"+st;if(!best[kk]||at<best[kk].at)best[kk]=Object.assign({},d,{stat:st,at,run:1})});
   return Object.values(best).map(d=>({d,have:o[d.stat]||0,p:Math.min(.99,(o[d.stat]||0)/d.at)})).sort((a,b)=>b.p-a.p).slice(0,k||3)}
+// ---------- So close! (28 Dec 2026): current players who are one away from a medal, on the Medals page ----------
+function soCloseCard(){const rows=[];players.filter(p=>p.current).sort((a,b)=>(+a.num||99)-(+b.num||99)||a.name.localeCompare(b.name)).forEach(p=>nextMedals(p.name,4).forEach(x=>{if(x.have>0&&x.d.at-x.have===1)rows.push({n:p.name,x})}));
+  if(!rows.length)return "";
+  return `<section class="card"><h3>🤏 So close!</h3><p class="hint" style="margin-top:0">One more and these medals are won.</p>${rows.slice(0,10).map(({n,x})=>`<div class="ms mdrow"><span>${medalHtml(x.d,{cls:"sm",locked:1})}<span><b class="click" data-player="${esc(n)}">${esc(n)}</b> is one away from <b>${esc(x.d.name)}</b><br><span class="hint">${esc(x.d.how)} · ${x.have} of ${x.d.at}${x.d.run?" in a row":""}</span></span></span></div>`).join("")}${rows.length>10?`<p class="hint">And ${rows.length-10} more.</p>`:""}</section>`}
 function playerMedalCard(n){const mine=playerMedals(n),all=mdShown(),got=new Set(mine.map(x=>x.id)),nx=nextMedals(n,3);
   return `<section class="card medals"><h3>🏅 Medals: ${mine.length} won this season</h3>
     ${mine.length?`<div class="mdgrid">${mine.map(x=>medalHtml(mdDef(x.id),{sub:mdNice(x.date)})).join("")}</div>`:`<p class="hint">No medals yet this season. Every game counts!</p>`}
-    ${nx.length?`<h3 style="margin-top:12px">Next to win</h3><div class="mdgrid">${nx.map(x=>medalHtml(x.d,{locked:1,sub:`${x.have} of ${x.d.at}`,prog:x.p})).join("")}</div>`:""}
+    ${nx.length?`<h3 style="margin-top:12px">${nx.some(x=>x.have>0&&x.d.at-x.have===1)?"🤏 So close! ":""}Next to win</h3><div class="mdgrid">${nx.map(x=>medalHtml(x.d,{locked:1,sub:`${x.have} of ${x.d.at}${x.d.run?" in a row":""}`,prog:x.p})).join("")}</div>`:""}
     <details style="margin-top:10px"><summary>See all ${all.length} medals</summary><div class="mdgrid" style="margin-top:8px">${all.map(d=>medalHtml(d,{locked:!got.has(d.id),sub:got.has(d.id)?"Won":d.how})).join("")}</div></details></section>`}
 function medalRow(x){const d=mdDef(x.id);return `<div class="ms mdrow"><span>${medalHtml(d,{cls:"sm"})}<span><b class="click" data-player="${esc(x.n)}">${esc(x.n)}</b> won <b>${esc(d.name)}</b><br><span class="hint">${esc(d.how)}${x.opp?` · v ${esc(x.opp)}`:""}${x.date?`, ${esc(mdNice(x.date))}`:""}</span></span></span>${canWrite?`<button class="mini edit-only" data-msgfx="${esc(x.n)}|${esc(d.name)}">Make graphic</button>`:""}</div>`}
 const recentMedalsCard=()=>(ms=>ms.length?`<section class="card"><h3>🏅 New medals</h3>${ms.map(medalRow).join("")}<div class="btns" style="margin-top:8px"><button class="mini" data-view="medals">Every medal</button></div></section>`:"")(recentMedals(21).slice(0,5));
@@ -3697,6 +3704,7 @@ function medalsView(){const list=seasonMatches(),c=medalsFor(list),defs=mdShown(
       <div class="mdgrid">${mine.slice().sort((a,b)=>b.got-a.got).map(x=>medalHtml(x.d,{locked:!x.got,sub:x.got?"Won":`${Math.min(x.have,x.d.at)} of ${x.d.at}`,prog:x.got?null:Math.min(.99,x.have/x.d.at)})).join("")}</div></section>`
      :PL_ON&&!canWrite?`<section class="card"><h3>Parents: get your own badges</h3><p class="hint">Sign in with your family code and you'll collect badges for following the team, and get a pop-up whenever your ${esc(PRN.kid)} wins a medal.</p><div class="btns"><button class="btn gold" data-view="parents">Sign in with your family code</button></div></section>`:""}
     <section class="card"><h3>Medals won by each ${esc(PL.replace(/s$/,""))}</h3><table class="lb"><tbody>${roster.map(n=>{const w=playerMedals(n,list);return `<tr class="click" data-player="${esc(n)}"><td>${esc(n)}</td><td class="mdmini">${w.slice(0,8).map(x=>`<span title="${esc(mdDef(x.id).name)}" class="${MD_TIER[mdDef(x.id).tier]}">${mdDef(x.id).ic}</span>`).join("")}${w.length>8?` +${w.length-8}`:""}</td><td style="text-align:right"><b>${w.length}</b></td></tr>`}).join("")||`<tr><td class="hint">No players yet.</td></tr>`}</tbody></table></section>
+    ${soCloseCard()}
     ${MD_GROUPS.map(([g,label])=>{const ds=defs.filter(d=>d.group===g);if(!ds.length)return "";
       return `<details class="card mdgroup"${g===MD_GROUPS.find(([k])=>defs.some(d=>d.group===k))[0]?" open":""}><summary><h3>${esc(label)} <span class="hint">${ds.filter(d=>who(d.id).length).length} of ${ds.length} won</span></h3></summary><div class="mdlist">${ds.map(d=>{const w=who(d.id);return `<div class="mditem">${medalHtml(d,{cls:"sm",locked:!w.length})}<div><b>${esc(d.name)}</b> <span class="tier ${MD_TIER[d.tier]}">${MD_TIERNAME[d.tier]}</span><br><span class="hint">${esc(d.how)}</span><br>${w.length?w.map(n=>`<button class="mdname" data-player="${esc(n)}">${esc(n)}</button>`).join(" "):`<span class="hint">Nobody yet. Who'll be first?</span>`}</div></div>`}).join("")}</div></details>`}).join("")}</div>`}
 
@@ -4070,6 +4078,26 @@ function oppDetail(name){
   <section class="card"><h3>Every game against them</h3><div class="list">${list.map(matchRow).join("")}</div></section></div>`;
 }
 
+// ---------- runs (28 Dec 2026): a player's run this season on their page ("Scored in 3 games running, still going"), and
+// the best run this season when it was longer. Scoring, assists, clean sheets and unbeaten runs count the games the player
+// played in, like the medals; a team game they missed ends a run of games played. Runs that come from scores are left out
+// when the team keeps scores back (noGoals). ----------
+function runsFor(n){const L=sortMatches(seasonMatches().filter(m=>counted(m)&&!isFixture(m))),R={},asOn=!!SP.assists&&assistsTracked(season);
+  const bump=(k,on)=>{const o=R[k]||(R[k]={now:0,best:0});if(on){o.now++;o.best=Math.max(o.best,o.now)}else o.now=0};
+  L.forEach(m=>{const pl=played(m),known=m.apps!==false&&Object.keys(pl).length;
+    if(n in pl){if(known)bump("apps",true);const g=+pl[n]||0,a=asOn?+(assistsOf(m)[n])||0:0,r=result(m);
+      bump("sc",g>0);if(asOn)bump("ga",g>0||a>0);
+      if(!RUGBY&&n in keepersOf(m)&&r)bump("cs",+m.them===0);
+      if(r)bump("unb",r!=="L")}
+    else if(known)bump("apps",false)});
+  return R}
+function runsCard(n){const R=runsFor(n),sc=!noGoals(),G=RUGBY?"Scored a try":"Scored",out=[];
+  const T={sc:[sc,"🔥",x=>`${G} in ${x} games running`],ga:[sc,"🎯",x=>`Scored or set one up in ${x} games running`],cs:[sc,"🧤",x=>`${x} clean sheets in a row in goal`],
+    unb:[sc,"🛡️",x=>`Unbeaten in ${x} games played`],apps:[true,"🔗",x=>`Played ${x} team games in a row`]};
+  Object.entries(T).forEach(([k,[on,ic,txt]])=>{const o=R[k];if(!on||!o||o.best<2)return;if(k==="ga"&&R.sc&&R.ga.now<=R.sc.now&&R.ga.best<=R.sc.best)return;
+    out.push({live:o.now>=2,h:`<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><span aria-hidden="true" style="font-size:20px;line-height:1.2">${ic}</span><span>${o.now>=2?`<b>${txt(o.now)}</b>, still going${o.best>o.now?`<span class="hint" style="display:block">Best this season: ${o.best}</span>`:""}`:`${txt(o.best)}<span class="hint" style="display:block">Best run this season</span>`}</span></div>`})});
+  if(!out.length)return "";out.sort((a,b)=>b.live-a.live);
+  return `<section class="card"><h3>${out[0].live?"🔥 On a run":"Best runs this season"}</h3>${out.map(x=>x.h).join("")}</section>`}
 function playerDetail(n){
   const ss=seasons().slice().reverse();
   const rows=ss.map(s=>{const l=sortMatches(matches.filter(m=>seasonOf(m.date)===s));const o=playerStats(l)[n]||{apps:0,goals:0,assists:0,potm:0};return {s,o,tracked:appsTracked(l),partial:appsTracked(l)&&l.filter(counted).some(m=>m.apps===false)}}).filter(r=>r.o.goals||r.o.apps||r.o.potm||r.o.assists||r.o.gk);
@@ -4078,7 +4106,7 @@ function playerDetail(n){
   return `<div class="stack"><button class="btn ghost" data-back style="align-self:flex-start">← All players</button>
   <section class="card"><div class="pcard">${PHOTOS[n]?`<div class="pphoto">${pface(n,"")}<span>${esc(numOf(n))||""}</span></div>`:`<div class="big">${esc(numOf(n))||"·"}</div>`}<div><h2 style="margin:0">${esc(n)}</h2><p class="hint">${noGoals()?`${tot.apps||0} appearances · `:RUGBY?`${tot.goals} career tries · ${tot.pts||0} points · `:`${tot.goals} career goals · ${tot.assists||0} assists · `}${tot.potm} ${esc(TEAM.potm&&TEAM.potm.sponsor||"player of the match")} awards${(k=>k?` · ${k} player of the tournament`:"")(tournaments.filter(t=>t.potm===n).length)}${(k=>k?` · ${k} player of the month`:"")(pomOf(n).length)}</p>${canWrite?`<label class="bup btn ghost">${PHOTOS[n]?"Change photo":"Add photo"}<input type="file" accept="image/*" data-photo="${esc(n)}"></label> <span class="hint">Everyone can see player photos.</span>`:""}</div></div></section>
   <button class="btn gold" data-story="${esc(n)}" style="align-self:flex-start">✨ ${esc(n)}'s ${esc(season)} season story</button>
-  ${pcPlayerCard(n)}${ctPlayerCard(n)}
+  ${runsCard(n)}${pcPlayerCard(n)}${ctPlayerCard(n)}
   ${(L=>L.length?`<section class="card"><h3>Player of the month</h3>${L.map(x=>`<div class="potm">${POM_IC} ${esc(pomLabel(x.month))}${x.note?` <span class="meta">· ${esc(x.note)}</span>`:""}</div>`).join("")}${canWrite?`<div class="mg edit-only" style="margin-top:8px">${L.map(x=>`<button class="mini" data-pomgfx="${esc(x.month)}">${esc(pomMonthName(x.month))} poster</button>`).join("")}</div>`:""}</section>`:"")(pomOf(n))}
   ${(ms=>ms.length?`<section class="card"><h3>Milestones</h3>${ms.map(msRow).join("")}</section>`:"")(milestones().filter(x=>x.n===n))}
   ${fyPlayerCard(n)}${playerMedalCard(n)}
@@ -4252,11 +4280,27 @@ function fyHomeCard(){const kids=fyMine().filter(n=>FY_SHOWN.has(n)||!fyHidden(n
     <p class="hint">${look.made?`This week's challenge: ${esc(fyChallenge())}`:"Pick hair, skin and kit, then earn boots, gloves and celebrations by turning up."}</p>
     <div class="btns">${look.made?`<button class="mini" data-fy="open|${esc(n)}|locker">🎒 Locker</button><button class="mini" data-fy="open|${esc(n)}|pins">📍 Team pins</button>`:`<button class="btn gold" data-fy="open|${esc(n)}|make">✏️ Start</button>`}</div></div></section>`}).join("")}
 // ---- the page: make, locker, pins ----
+// ---------- kick-up records (28 Dec 2026): on a child's footballer page the family logs keepy-uppies with the left foot,
+// the right foot and both feet, and tries to beat the best. Kept in the footballer's saved look (look.ku), so it needs no
+// database change, and only the child's family and the coaches see it. Football only. ----------
+const KU_FEET=[["l","Left foot"],["r","Right foot"],["b","Both feet"]];
+let kuFoot="b";
+const kuOf=n=>Object.assign({l:0,r:0,b:0,ld:"",rd:"",bd:"",log:[]},fyLook(n).ku||{});
+function fyKickups(n){const k=kuOf(n),nm=f=>(KU_FEET.find(x=>x[0]===f)||[,""])[1];
+  return `<section class="card"><h3 style="margin-top:0">⚽ Kick-up records</h3><p class="hint" style="margin-top:0">How many keepy-uppies before the ball touches the ground? Pick a foot, have a go, then type how many. Beat the best to set a new record.</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0">${KU_FEET.map(([f,l])=>`<button type="button" data-fy="kufoot|${f}" aria-pressed="${kuFoot===f}" style="border:2px solid ${kuFoot===f?"var(--club)":"var(--line)"};background:${kuFoot===f?"var(--field)":"var(--card)"};color:var(--ink);border-radius:14px;padding:10px 6px;text-align:center;font:inherit;cursor:pointer">
+      <span style="display:block;font-size:13px;font-weight:700">${l}</span><span style="display:block;font-family:var(--display);font-size:30px;line-height:1.2">${k[f]||0}</span><span class="hint" style="display:block;font-size:12px">${k[f+"d"]?`Best · ${esc(mdNice(k[f+"d"]))}`:"No record yet"}</span></button>`).join("")}</div>
+    <div class="btns" style="align-items:center"><input id="kuNum" type="number" inputmode="numeric" min="0" max="9999" placeholder="How many?" aria-label="How many kick-ups with the ${esc(nm(kuFoot).toLowerCase())}" style="max-width:150px"><button type="button" class="btn gold" data-fy="kusave">Save ${esc(nm(kuFoot).toLowerCase())}</button></div>
+    ${k.log.length?`<h3 style="margin-top:14px">Latest goes</h3><div class="list">${k.log.slice(0,8).map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><span>${esc(mdNice(x.d))} · ${esc(nm(x.f))}</span><b>${+x.v||0}${x.rec?" 🏆":""}</b></div>`).join("")}</div>`:""}</section>`}
+async function kuSave(n){const el=document.getElementById("kuNum"),v=Math.floor(+(el&&el.value));if(!el||el.value===""||!(v>=0)||v>9999){toast("Type how many kick-ups.");return}
+  const look=fyLook(n),k=kuOf(n),f=kuFoot,rec=v>(k[f]||0);
+  if(rec){k[f]=v;k[f+"d"]=todayLocal()}k.log=[{d:todayLocal(),f,v,rec:rec||undefined},...(k.log||[])].slice(0,30);look.ku=k;
+  await fySave(n,look);render();toast(rec?`New record, ${n}! ${v} with the ${(KU_FEET.find(x=>x[0]===f)||[,""])[1].toLowerCase()}. 🏆`:`Saved. The record is ${k[f]}. Keep going!`)}
 function fyView(){const n=fyKid;if(!fyCan(n))return `<div class="stack"><section class="card empty">Footballers are only for the ${esc(PRN.kid)}'s own family and the coaches. Sign in with your family code on the Parents page.</section></div>`;fyLoad();
-  const tabs=`<div class="fytabs">${[["make","✏️ Make"],["locker","🎒 Locker"],["pins","📍 Team pins"]].map(([k,l])=>`<button class="fytab${fyTab===k?" on":""}" data-fy="tab|${k}">${l}</button>`).join("")}</div>`;
+  const tabs=`<div class="fytabs">${[["make","✏️ Make"],["locker","🎒 Locker"],["pins","📍 Team pins"],...(RUGBY?[]:[["ku","⚽ Kick-ups"]])].map(([k,l])=>`<button class="fytab${fyTab===k?" on":""}" data-fy="tab|${k}">${l}</button>`).join("")}</div>`;
   return `<div class="stack"><button class="btn ghost" data-player="${esc(n)}" style="align-self:flex-start">← ${esc(n)}</button>
-    <section class="card"><h2 style="margin:0">${fyTab==="pins"?`${esc(n)}'s team pins`:fyTab==="make"?`Make ${esc(n)}'s footballer`:`${esc(n)}'s locker`}</h2><p class="hint" style="margin:4px 0 10px">Only ${esc(n)}'s family and the coaches can see this.</p>${tabs}</section>
-    ${fyTab==="make"?fyMake(n):fyTab==="pins"?fyPinsView(n):fyLocker(n)}</div>`}
+    <section class="card"><h2 style="margin:0">${fyTab==="ku"&&!RUGBY?`${esc(n)}'s kick-ups`:fyTab==="pins"?`${esc(n)}'s team pins`:fyTab==="make"?`Make ${esc(n)}'s footballer`:`${esc(n)}'s locker`}</h2><p class="hint" style="margin:4px 0 10px">Only ${esc(n)}'s family and the coaches can see this.</p>${tabs}</section>
+    ${fyTab==="make"?fyMake(n):fyTab==="ku"&&!RUGBY?fyKickups(n):fyTab==="pins"?fyPinsView(n):fyLocker(n)}</div>`}
 function fyMake(n){const d=fyDraft&&fyDraft.n===n?fyDraft.look:(fyDraft={n,look:fyLook(n)}).look;
   const parts=[["skin","Skin"],["hair","Hair"],["colour","Colour"],["kit","Kit"],["num","Number"]];
   const sw=(k,list,cur)=>`<div class="fysw">${list.map((c,i)=>`<button class="${i===cur?"on":""}" style="background:${c}" data-fy="set|${k}|${i}" aria-label="Colour ${i+1}"></button>`).join("")}</div>`;
@@ -4312,6 +4356,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-fy]"
   if(a==="open"){fyKid=x;fyTab=y||"locker";fyDraft=null;fyPart="skin";setView("footy");return}
   if(a==="tab"){fyTab=x;fyDraft=null;render();return}
   if(a==="part"){fyPart=x;render();return}
+  if(a==="kufoot"){kuFoot=x;render();return}
+  if(a==="kusave"){await kuSave(fyKid);return}
   if(a==="cat"){fyCat=x;render();return}
   if(a==="set"&&fyDraft){fyDraft.look[x]=["skin","hc"].includes(x)?+y:y;render();return}
   if(a==="random"&&fyDraft){const r=l=>Math.floor(Math.random()*l);Object.assign(fyDraft.look,{skin:r(FY_SKIN.length),hc:r(FY_HAIR.length),style:FY_STYLES[r(FY_STYLES.length)][0]});render();return}
@@ -5250,8 +5296,8 @@ async function saveMatch(){
   // a newly chosen player of the match for a game just played is sent to parents' phones (the function skips older games)
   const tellFx=!!F.id&&!!was.id&&body.us==null&&body.them==null&&!body.postponed&&body.stage!=="placeholder"&&fxSig(was)!==fxSig(body)&&(body.date>=todayLocal()||was.date>=todayLocal()),wasSig=fxSig(was);
   const prevPotm=F.id?(matches.find(x=>x.id===F.id)||{}).potm||null:null,tellPotm=!!body.potm&&body.potm!==prevPotm&&body.us!=null&&body.comp!=="Tournament";
-  try{try{await db.collection("matches").doc(id).set(body)}catch(er){if(!("matchday" in body))throw er;delete body.matchday;await db.collection("matches").doc(id).set(body);toast("Match saved, but not the meet time, pitch or kit: the database needs its October update.");await new Promise(r=>setTimeout(r,2500))}// older database without matches.matchday
-    toast("Match saved.");
+  let qd=false;try{try{qd=(await db.collection("matches").doc(id).set(body))==="queued"}catch(er){if(!("matchday" in body))throw er;delete body.matchday;await db.collection("matches").doc(id).set(body);toast("Match saved, but not the meet time, pitch or kit: the database needs its October update.");await new Promise(r=>setTimeout(r,2500))}// older database without matches.matchday
+    toast(qd?"Saved on this phone. It'll send when you have signal.":"Match saved.");
     if(tellPP)alSend({postponed:id}).then(r=>{if(body.postponed&&r!=null&&r>=0)toast("Match saved. Parents with alerts on have been told it's postponed.")});
     if(tellFx)fxTell(id,wasSig);
     if(tellPotm)alSend({potm:id}).then(r=>{if(r!=null&&r>=0)toast(`Match saved. ${POTM.charAt(0).toUpperCase()+POTM.slice(1)} sent to parents' phones.`)});season=seasonOf(F.date);F=null;editing=null;setView(isFixture(body)?"fixtures":"results")}
@@ -5546,19 +5592,85 @@ document.addEventListener("submit",e=>{if(e.target.id==="pForm"){e.preventDefaul
 // ---------- boot (Supabase) ----------
 const CFG=window.TEAM_CONFIG||window.NAYFC_CONFIG||{};
 let sb=null, me=null;
+// ---------- no signal (28 Dec 2026): coaches can add and change matches with no signal at the ground ----------
+// The last copy of each table (matches, players, tournaments, honours) is kept on the phone, so the site still opens and
+// shows the results with no signal. A change a coach makes with no signal waits on the phone (the "outbox") and shows
+// straight away, then goes to the database in order as soon as there's signal: when the phone comes back online, when
+// the page comes back into view, and every 20 seconds while anything is waiting. Only network failures wait; a change
+// the database refuses still shows an error. Alerts for a change that waited are not sent late, except the live score
+// for a game that's still going. A coach's sign-in is remembered on the phone so they stay a coach with no signal.
+const offK=k=>SK+"."+(CFG.schema||"main")+".off."+k;
+const offNet=(error,status)=>!status||/failed to fetch|load failed|network|fetch|offline/i.test((error&&error.message)||"");
+function offGet(c){try{const v=localStorage.getItem(offK("t."+c));return v?JSON.parse(v):null}catch(e){return null}}
+function offPut(c,rows){try{localStorage.setItem(offK("t."+c),JSON.stringify(rows))}catch(e){}}
+function offQ(){try{return JSON.parse(localStorage.getItem(offK("q"))||"[]")}catch(e){return []}}
+function offSetQ(q){try{if(q.length)localStorage.setItem(offK("q"),JSON.stringify(q));else localStorage.removeItem(offK("q"))}catch(e){}}
+// a change joins the queue; a change to the same row straight after the last one is folded into it (live games send lots)
+function offPush(x){const q=offQ(),l=q[q.length-1];
+  if(l&&l.c===x.c&&l.id===x.id&&x.op==="update"&&(l.op==="update"||l.op==="set"))l.b=Object.assign({},l.b,x.b);else q.push(x);offSetQ(q)}
+// the rows with the waiting changes put on top, so the page shows what the coach just did
+function offApply(c,rows){const q=offQ().filter(x=>x.c===c);if(!q.length)return rows;const out=rows.map(r=>Object.assign({},r));
+  q.forEach(x=>{const i=out.findIndex(r=>r.id===x.id);if(x.op==="delete"){if(i>=0)out.splice(i,1);return}
+    const b=Object.assign({},x.b);if("check" in b){b.check_note=b.check||"";delete b.check}delete b.updated;
+    if(i>=0)Object.assign(out[i],b);else if(x.op==="set")out.push(Object.assign({id:x.id},b))});return out}
+// a coach confirmed on this phone (by email) stays a coach when the coach list can't be checked for lack of signal
+function offCoach(email,ok){const e=String(email||"").toLowerCase();try{if(ok===undefined)return !!e&&localStorage.getItem(offK("coach"))===e;
+  if(ok)localStorage.setItem(offK("coach"),e);else localStorage.removeItem(offK("coach"))}catch(x){}return false}
+// with no signal an expired sign-in can't be refreshed, so take the user from the copy the sign-in keeps on this phone
+function offUser(){if(navigator.onLine!==false)return null;try{const k=CFG.schema?"sb-"+CFG.schema+"-auth-token":"sb-"+new URL(CFG.supabaseUrl).hostname.split(".")[0]+"-auth-token";
+  const v=JSON.parse(localStorage.getItem(k)||"null");return (v&&(v.user||(v.currentSession&&v.currentSession.user)))||null}catch(e){return null}}
+let OFFLINE=false;
+// the strip along the bottom: what's waiting to send, or that the page is showing the copy kept on this phone
+function offBar(){let el=document.getElementById("offbar");const n=offQ().length;
+  if(!n&&!OFFLINE){if(el)el.remove();return}
+  if(!el){el=document.createElement("div");el.id="offbar";el.setAttribute("role","status");
+    el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:min(560px,calc(100% - 24px));box-sizing:border-box;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.25)";
+    document.body.appendChild(el)}
+  el.innerHTML=`<span aria-hidden="true">📶</span><span>${n?`<b>No signal.</b> ${n} change${n===1?"":"s"} saved on this phone. ${n===1?"It":"They"}'ll send when you have signal.`:"<b>No signal.</b> Showing the results saved on this phone."}</span>${n?`<button type="button" class="mini" id="offSend" style="white-space:nowrap">Send now</button>`:""}`}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="offSend"){toast("Trying to send…");db&&db.flush&&db.flush(true)}});
 function makeDb(sb){
-  const subs={matches:[],players:[],tournaments:[],honours:[]};
+  const subs={matches:[],players:[],tournaments:[],honours:[]},rows={};
   const toDoc=r=>{const d=Object.assign({},r);delete d.id;if("check_note" in d){d.check=d.check_note||"";delete d.check_note}if(d.us===undefined)d.us=null;return {id:r.id,data:()=>d}};
   const toRow=(id,b)=>{const r=Object.assign({id},b);if("check" in r){r.check_note=r.check||"";delete r.check}delete r.updated;return r};
-  async function load(c){const {data,error}=await sb.from(c).select("*");if(error)throw error;const snap={docs:data.map(toDoc)};subs[c].forEach(([ok])=>ok(snap))}
+  const emit=c=>{const snap={docs:offApply(c,rows[c]||[]).map(toDoc)};subs[c].forEach(([ok])=>ok(snap))};
+  // no signal: show the copy kept on this phone (see offGet) instead of failing
+  async function load(c){let r;try{r=await sb.from(c).select("*")}catch(e){r={error:e,status:0}}const {data,error,status}=r;
+    if(error){if(offNet(error,status)&&offGet(c)){rows[c]=offGet(c);if(!OFFLINE){OFFLINE=true;setTimeout(offBar)}emit(c);return}throw error}
+    rows[c]=data;offPut(c,data);emit(c)}
+  // one change to the database: true once it's saved, false when there's no signal; a refusal throws
+  async function send(c,op,id,b){let q;if(op==="set")q=sb.from(c).upsert(toRow(id,b));else if(op==="update"){const r=toRow(id,b);delete r.id;q=sb.from(c).update(r).eq("id",id)}else q=sb.from(c).delete().eq("id",id);
+    let r;try{r=await q}catch(e){return false}if(!r.error)return true;if(offNet(r.error,r.status))return false;throw {code:"invalid_argument",message:r.error.message}}
+  // a change waits in the queue when there's no signal, or when changes before it are still waiting (so they go in order)
+  async function write(c,op,id,b){if(!offQ().length&&await send(c,op,id,b)){await load(c).catch(()=>{});return "saved"}
+    offPush({c,op,id,b:b||null,at:Date.now()});emit(c);offBar();setTimeout(()=>flush(),4000);return "queued"}
+  async function flush(loud){if(flush.busy||!offQ().length)return;flush.busy=true;const done=new Set(),live=new Set();let stuck=false;
+    try{try{await sb.auth.getSession()}catch(e){}
+      while(offQ().length){const x=offQ()[0];let ok;
+        try{ok=await send(x.c,x.op,x.id,x.b)}catch(e){// refused (not signed in any more, say): keep a copy on the phone and carry on
+          const q=offQ();q.shift();offSetQ(q);try{const f=JSON.parse(localStorage.getItem(offK("failed"))||"[]");f.push(Object.assign({err:e.message||""},x));localStorage.setItem(offK("failed"),JSON.stringify(f.slice(-50)))}catch(er){}
+          toast("One change made with no signal couldn't be saved. Sign in again and check it.");done.add(x.c);continue}
+        if(!ok){stuck=true;break}
+        const q=offQ();q.shift();offSetQ(q);done.add(x.c);if(x.c==="matches"&&x.b&&x.b.live)live.add(x.id)}
+    }finally{flush.busy=false}
+    for(const c of done)await load(c).catch(()=>{});
+    if(!stuck&&OFFLINE){OFFLINE=false;Promise.all(["players","matches","tournaments","honours"].map(c=>load(c).catch(()=>{})))}
+    if(done.size&&!offQ().length)toast("Back in signal: your changes have been saved.");else if(stuck&&loud)toast("Still no signal. Your changes are safe on this phone.");
+    live.forEach(id=>{const m=matches.find(x=>x.id===id);if(m&&m.live&&m.live.status&&!["pre","ft"].includes(m.live.status))alNotify(id)});
+    offBar()}
+  async function retry(){if(offQ().length)return flush();if(OFFLINE){try{await Promise.all(["players","matches","tournaments","honours"].map(load));OFFLINE=false;offBar()}catch(e){}}}
+  window.addEventListener("online",()=>retry());
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")retry()});
+  setInterval(()=>{if(offQ().length||OFFLINE)retry()},20000);
+  setTimeout(()=>{offBar();retry()},3000);
   return {collection:c=>({
     onSnapshot(ok,bad){subs[c].push([ok,bad]);load(c).catch(e=>bad&&bad(e));return()=>{}},
     doc:id=>({
-      async set(b){const {error}=await sb.from(c).upsert(toRow(id,b));if(error)throw {code:"invalid_argument",message:error.message};await load(c)},
-      async update(b){const r=toRow(id,b);delete r.id;const {error}=await sb.from(c).update(r).eq("id",id);if(error)throw {code:"invalid_argument",message:error.message};await load(c)},
-      async delete(){const {error}=await sb.from(c).delete().eq("id",id);if(error)throw {code:"invalid_argument",message:error.message};await load(c)}
+      set(b){return write(c,"set",id,b)},
+      update(b){return write(c,"update",id,b)},
+      delete(){return write(c,"delete",id)}
     })}),
-    reload(){return Promise.all([load("players"),load("matches"),load("tournaments"),load("honours")])}};
+    reload(){return Promise.all([load("players"),load("matches"),load("tournaments"),load("honours")])},
+    flush,pending:()=>offQ().length};
 }
 function authBox(){
   const el=document.getElementById("auth");if(!el)return;
@@ -5577,7 +5689,7 @@ function loadGfx(){if(window.GFX||document.getElementById("gfxjs"))return;const 
 const gfxReady=()=>window.GFX?Promise.resolve(window.GFX):new Promise(ok=>{loadGfx();document.getElementById("gfxjs").addEventListener("load",()=>ok(window.GFX),{once:true})});
 async function checkCoach(){
   canWrite=false;matches=pubMatches();
-  if(me&&!isParent()){const {data}=await sb.from("coaches").select("email").eq("email",(me.email||"").toLowerCase()).maybeSingle();canWrite=!!data;if(!canWrite){await sb.auth.signOut();me=null;toast("That email isn't on the club's coach list.")}}
+  if(me&&!isParent()){let r;try{r=await sb.from("coaches").select("email").eq("email",(me.email||"").toLowerCase()).maybeSingle()}catch(e){r={error:e,status:0}}const net=!!r.error&&offNet(r.error,r.status);canWrite=net?offCoach(me.email):!!r.data;if(!net)offCoach(me.email,canWrite);if(!canWrite&&!net){await sb.auth.signOut();me=null;toast("That email isn't on the club's coach list.")}}
   if(!canWrite&&["new","edit","gfx","live","msg","pick","tnew","tedit","hnew","hedit","book","help","setup","ftimport","ssimport","ratings","insights","birthdays","kit","cphotos","drills","design","formation","splan","coaches"].includes(view))view="home";
   if(canWrite&&TEAM.publicScores===false){matches=RAW.map(maskScorers);if(PRACTICE)matches.push(PRACTICE)}
   if(canWrite)loadGfx();
@@ -5666,7 +5778,10 @@ function pcData(n){const list=seasonMatches(),o=playerStats(list)[n]||{apps:0,go
   else{if(sc)S.push(["GLS",o.goals||0],["AST",o.assists||0]);S.push(["POT",(o.potm||0)+tpotm],["MED",med]);
     const more=(o.gk?[sc?["CS",o.cs||0]:null,["SAV",lm.save||0]]:[]).concat([["TKL",(lm.tackle||0)+(lm.block||0)],["SKL",(lm.skill||0)+(lm.chance||0)]]).filter(Boolean);more.forEach(x=>S.length<6&&S.push(x))}
   const apps=o.apps||0,star=pomOf(n).some(x=>seasonOf(x.month+"-15")===season);
-  return {n,num:numOf(n),pos:pcPos(n,list),tier:star?"star":apps>=30?"platinum":apps>=20?"gold":apps>=10?"silver":"bronze",stats:S.slice(0,6),apps,photo:PHOTOS[n]||""}}
+  const anon=pcAnon&&view==="cards"&&pcOpen===n;
+  return {n,anon,num:numOf(n),pos:pcPos(n,list),tier:star?"star":apps>=30?"platinum":apps>=20?"gold":apps>=10?"silver":"bronze",stats:S.slice(0,6),apps,photo:anon?"":PHOTOS[n]||""}}
+// hide name and photo (28 Dec 2026): a card to share outside the team shows the shirt number, never the name or photo
+let pcAnon=false;
 const pcCache={};
 function pcImg(src){return new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=src})}
 async function pcCanvas(d){const W=600,H=860,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),T=PC_TIERS[d.tier];
@@ -5681,14 +5796,14 @@ async function pcCanvas(d){const W=600,H=860,c=document.createElement("canvas");
   const px=230,py=74,pw=320,ph=330;
   if(d.photo){try{const im=await pcImg(d.photo),s=Math.max(pw/im.width,ph/im.height),w=im.width*s,h=im.height*s;x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();x.drawImage(im,px+(pw-w)/2,py+(ph-h)/2,w,h);
     const fd=x.createLinearGradient(0,py+ph*.6,0,py+ph);fd.addColorStop(0,"rgba(0,0,0,0)");fd.addColorStop(1,T.b);x.fillStyle=fd;x.fillRect(px,py,pw,ph);x.restore()}catch(e){d.photo=""}}
-  if(!d.photo){x.fillStyle=T.ink;x.globalAlpha=.14;x.beginPath();x.arc(px+pw/2,py+ph/2-10,128,0,7);x.fill();x.globalAlpha=.85;x.textAlign="center";x.font='150px "Archivo Black", Arial';x.fillText((d.n[0]||"?").toUpperCase(),px+pw/2,py+ph/2+42);x.globalAlpha=1}
+  if(!d.photo){x.fillStyle=T.ink;x.globalAlpha=.14;x.beginPath();x.arc(px+pw/2,py+ph/2-10,128,0,7);x.fill();x.globalAlpha=.85;x.textAlign="center";x.font='150px "Archivo Black", Arial';x.fillText(d.anon?"★":(d.n[0]||"?").toUpperCase(),px+pw/2,py+ph/2+42);x.globalAlpha=1}
   // number, position, crest
   x.textAlign="center";x.fillStyle=T.ink;x.font='118px "Archivo Black", Arial';x.fillText(String(d.num||"·"),130,190,180);
   x.font='800 40px Archivo, Arial';if(d.pos)x.fillText(d.pos,130,240,170);
   x.fillRect(80,262,100,3);
   try{const cr=await pcImg(CREST),h=96,w=Math.min(130,h*cr.width/cr.height);x.drawImage(cr,130-w/2,282,w,h)}catch(e){}
   // name
-  x.font='64px "Archivo Black", Arial';let fs=64;const nm=d.n.toUpperCase();while(fs>34&&x.measureText(nm).width>W-90){fs-=2;x.font=`${fs}px "Archivo Black", Arial`}x.fillText(nm,W/2,478);
+  x.font='64px "Archivo Black", Arial';let fs=64;const nm=d.anon?(d.num?"NUMBER "+d.num:"PLAYER"):d.n.toUpperCase();while(fs>34&&x.measureText(nm).width>W-90){fs-=2;x.font=`${fs}px "Archivo Black", Arial`}x.fillText(nm,W/2,478);
   x.globalAlpha=.55;x.fillRect(70,500,W-140,3);x.globalAlpha=1;
   // stats: two columns of three
   x.textAlign="left";d.stats.forEach(([l,v],i)=>{const col=i<3?0:1,row=i%3,cx=col?W/2+40:95,cy=572+row*76;x.font='54px "Archivo Black", Arial';x.fillText(String(v),cx,cy);const vw=x.measureText(String(v)).width;x.font='800 32px Archivo, Arial';x.fillText(l,cx+vw+14,cy-2)});
@@ -5697,7 +5812,7 @@ async function pcCanvas(d){const W=600,H=860,c=document.createElement("canvas");
   x.textAlign="center";x.font='800 26px Archivo, Arial';x.fillText(`${TEAM.name||""} ${TEAM.ageShort||TEAM.ageGroup||""}`.trim().toUpperCase(),W/2,770,W-140);
   x.font='600 22px Archivo, Arial';x.globalAlpha=.8;x.fillText(`${T.name.toUpperCase()} · ${season}`,W/2,802);x.globalAlpha=1;
   return c}
-async function pcUrl(n){const d=pcData(n),k=JSON.stringify([d.num,d.pos,d.tier,d.stats,season,(d.photo||"").length,TEAM.name]);if(pcCache[n]&&pcCache[n].k===k)return pcCache[n].u;
+async function pcUrl(n){const d=pcData(n),k=JSON.stringify([d.num,d.pos,d.tier,d.stats,season,(d.photo||"").length,TEAM.name,d.anon]);if(pcCache[n]&&pcCache[n].k===k)return pcCache[n].u;
   const c=await pcCanvas(d),u=c.toDataURL("image/png");pcCache[n]={k,u};return u}
 function pcTag(n,cls){return `<img class="pcimg ${cls||""}" data-pc="${esc(n)}" alt="${esc(n)}'s player card" width="300" height="430">`}
 // fill in every card on the page once it's drawn (called at the end of render)
@@ -5705,13 +5820,13 @@ let pcBusy=false;
 async function paintCards(){if(pcBusy)return;pcBusy=true;try{for(const el of document.querySelectorAll("img[data-pc]:not([src])")){try{el.src=await pcUrl(el.dataset.pc)}catch(e){}}}finally{pcBusy=false}
   if(document.querySelector("img[data-pc]:not([src])"))setTimeout(paintCards,50)}
 async function pcShare(n){try{const im=await pcImg(await pcUrl(n)),c=document.createElement("canvas");c.width=760;c.height=1020;const x=c.getContext("2d"),col=TEAM.colours||{},g=x.createLinearGradient(0,0,0,1020);g.addColorStop(0,col.clubDeep||"#16239E");g.addColorStop(1,col.club||"#2235E8");x.fillStyle=g;x.fillRect(0,0,760,1020);x.drawImage(im,80,80,600,860);
-  const blob=await new Promise(r=>c.toBlob(r,"image/png")),name=`${n.toLowerCase().replace(/[^a-z0-9]+/g,"-")}-player-card.png`,f=new File([blob],name,{type:"image/png"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:`${n}'s player card`});return}catch(e){if(e&&e.name==="AbortError")return}}
+  const blob=await new Promise(r=>c.toBlob(r,"image/png")),anon=pcAnon&&pcOpen===n,name=anon?"player-card.png":`${n.toLowerCase().replace(/[^a-z0-9]+/g,"-")}-player-card.png`,f=new File([blob],name,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:anon?"Player card":`${n}'s player card`});return}catch(e){if(e&&e.name==="AbortError")return}}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast("Card downloaded.")}catch(e){toast("Couldn't make the picture on this phone.")}}
 let pcOpen=null;
 function cardsView(){const sq=players.filter(inGames).sort((a,b)=>(+a.num||99)-(+b.num||99)||a.name.localeCompare(b.name));
   if(pcOpen&&sq.some(p=>p.name===pcOpen))return `<div class="stack"><button class="btn ghost" data-pcback style="align-self:flex-start">← All cards</button>
-    <section class="card stack" style="align-items:center">${pcTag(pcOpen,"big")}<div class="btns" style="justify-content:center"><button class="btn gold" data-pcshare="${esc(pcOpen)}">Share or save the card</button><button class="btn ghost" data-player="${esc(pcOpen)}">${esc(pcOpen)}'s page</button></div></section></div>`;
+    <section class="card stack" style="align-items:center">${pcTag(pcOpen,"big")}${pcAnon?`<p class="hint" style="margin:0;text-align:center">Name and photo hidden, for sharing outside the team.</p>`:""}<div class="btns" style="justify-content:center"><button class="btn gold" data-pcshare="${esc(pcOpen)}">Share or save the card</button><button class="btn ghost" data-pcanon aria-pressed="${pcAnon}">${pcAnon?"👁️ Show name and photo":"🙈 Hide name and photo"}</button><button class="btn ghost" data-player="${esc(pcOpen)}">${esc(pcOpen)}'s page</button></div></section></div>`;
   return `<div class="stack"><section class="card"><h2 style="margin-top:0">🃏 Player cards · ${esc(season)}</h2>
     <p class="hint" style="margin:0">A card for every ${esc(PL.replace(/s$/,""))}, made from this season's games. The big number is the shirt number. Cards go <b>bronze</b>, then <b>silver</b> at 10 games, <b>gold</b> at 20 and <b>platinum</b> at 30, and a player of the month gets a <b>Star</b> card. Tap a card to share it.</p></section>
     <div class="pcgrid">${sq.map(p=>`<button class="pcbtn" data-pcopen="${esc(p.name)}">${pcTag(p.name)}</button>`).join("")||`<div class="card empty">No players yet.</div>`}</div></div>`}
@@ -6099,8 +6214,9 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button");i
   if(d.lvmom!=null&&LV){const who=LV.askAct;LV.askAct=null;if(!d.lvmom||!who){render();return}
     addEv(who==="__opp"?{k:"opp",t:d.lvmom}:{k:"act",t:d.lvmom,n:who});liveSaveLocal();render();livePush();return}
   // player cards
-  if(d.pcopen){pcOpen=d.pcopen;setView("cards");window.scrollTo({top:0});return}
-  if("pcback" in d){pcOpen=null;render();return}
+  if("pcanon" in d){pcAnon=!pcAnon;render();return}
+  if(d.pcopen){pcAnon=false;pcOpen=d.pcopen;setView("cards");window.scrollTo({top:0});return}
+  if("pcback" in d){pcAnon=false;pcOpen=null;render();return}
   if(d.pcshare){pcShare(d.pcshare);return}
   // certificates
   if(d.ct){const n=d.ctn,c=certsFor(n).find(x=>x.id===d.ctid);if(c)ctOut(n,c.title,c.line,c.date,d.ct);return}
@@ -6549,7 +6665,7 @@ document.addEventListener("change",e=>{if(view!=="poster")return;const id=e.targ
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,CFG.schema?{db:{schema:CFG.schema},auth:{storageKey:"sb-"+CFG.schema+"-auth-token"}}:{});
   db=makeDb(sb);canWrite=false;
   if(window.SETUP_WAIT)suRefresh().catch(()=>{window.SETUP_WAIT=false;render()});
-  const {data:{session}}=await sb.auth.getSession();me=session?.user||null;
+  const {data:{session}}=await sb.auth.getSession();me=session?.user||offUser();
   sb.auth.onAuthStateChange((_ev,s)=>{const u=s?.user||null;if((u&&u.id)!==(me&&me.id)){me=u;checkCoach()}});
   db.collection("players").onSnapshot(s=>{players=s.docs.map(d=>Object.assign({id:d.id},d.data()));window.GFX&&GFX.setSquad(players.filter(inGames).sort((a,b)=>(+a.num||99)-(+b.num||99)));if(view!=="new"&&view!=="edit"&&view!=="login"&&view!=="setup")render()},()=>toast("Couldn't load the squad. Reload the page."));
   const formOpen=()=>view==="qrep"||["new","edit","login","tnew","tedit","hnew","hedit","setup"].includes(view)||(view==="md"&&(mdWrite||mdPrevWrite))||(view==="tr"&&trWrite)||(view==="training"&&!!trEdit)||(view==="drills"&&!!drEdit)||view==="design";
