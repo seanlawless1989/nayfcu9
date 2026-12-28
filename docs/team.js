@@ -52,5 +52,7 @@ self.TEAM = {
 
   // Key prefix for things this site remembers on each phone. Keep it unchanged once a team is live.
   area: { name: "Newton Aycliffe", lat: 54.618, lon: -1.572 },   // home town: match-day weather looks venues up near here
+  // the skin tones a player's cartoon footballer starts with (FY_SKIN in app.js: 0 lightest .. 5 darkest) until the family makes their own
+  fySkin: [0, 1],
   storageKey: "nayfc"
 };
