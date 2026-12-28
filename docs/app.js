@@ -170,7 +170,7 @@ function render(){btPaint();
   if(PRACTICE&&view!=="live"&&view!=="tl"){matches=matches.filter(m=>!m.practice);PRACTICE=null;if(LV&&LV.id==="practice")LV=null}
   if(setupPending()&&!canWrite&&view!=="login"){main.innerHTML=settingUpView();document.body.classList.toggle("ro",true);return}
   renderTicker();
-  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+parentHomeCard()+abBanner()+bdHomeCard()+wrHomeCard()+myBadgeStrip()+tuHomeCard()+mxHomeCard()+fyHomeCard()+ntHomeCard()+evHomeCard()+homeView();
+  if(view==="home")main.innerHTML=(canWrite&&setupPending()?setupBanner():"")+qrHomeCard()+parentHomeCard()+abBanner()+bdHomeCard()+wrHomeCard()+myBadgeStrip()+tuHomeCard()+mxHomeCard()+fyHomeCard()+ntHomeCard()+evHomeCard()+homeView();
   else if(view==="setup")main.innerHTML=setupView();
   else if(view==="sponsors")main.innerHTML=sponsorsView();
   else if(view==="fund")main.innerHTML=fundView();
@@ -198,6 +198,7 @@ function render(){btPaint();
   else if(view==="tl")main.innerHTML=tlView();
   else if(view==="md")main.innerHTML=mdView();
   else if(view==="reports")main.innerHTML=reportsView();
+  else if(view==="qrep")main.innerHTML=qrView();
   else if(view==="tr")main.innerHTML=trView();
   else if(view==="more")main.innerHTML=moreView();
   else if(view==="pick")main.innerHTML=pickView();
@@ -290,7 +291,7 @@ function btPaint(){let n=document.getElementById("btabs");if(!n){n=document.crea
   const h=tabs.map(([v,l])=>`<button data-view="${v}"${v===cur?' aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BT_SVG[v]}</svg><span>${l}</span></button>`).join("");if(n.innerHTML!==h)n.innerHTML=h}
 
 const HOME_ITEMS=[["matchday","📣","Matchday","The next game: when, where, kit and the squad"],["notices","📌","Noticeboard","News and notes from the coaches"],["fixtures","📅","Fixtures","Next games, kick-off times and venues"],["results",SP.ball,"Results","Every score, scorer and player of the match"],["reports","📝","Match reports","Write-ups from the coaches"],["players",/girl/i.test(PL)?"👧":/boy|lad/i.test(PL)?"👦":"🧒","Players",`${RUGBY?"Tries, points":"Goals"}, games and awards for each ${PL.replace(/s$/,"")}`],["medals","🏅","Medals",`Badges the ${PL} win across the season`],["cards","🃏","Player cards","A football card for every player"],["certs","📜","Certificates","Print one when a player reaches a level"],["alerts","🔔","Match alerts",`Kick-off, ${SP.goals} and full time on your phone`],["parents","👪","Parents","Sign in with your family code"],["app","📲","Get the app","On your home screen, like any other app"],["calendar","🗓️","Add to calendar","Every game in your phone's calendar"],["training","🏃","Training","When, where and what to bring"],["gallery","📸","Photos","Match-day photos and videos"],["honours","🏆","Honours","Trophies and tournaments we've won"],["review","📊","Season review","Records and milestones"],["wrap","🎁","Wrapped","The year as a story to tap through"],["opps","🆚","Opponents","Our record against every team"],["squad","👕","Squad","Players, coaches and shirt numbers"]];
-const HOME_COACH=[["new","➕","Add a match","Fixture or result"],["tupd","📲","Send a team update","An alert to every family's phone"],["gfx","🎨","Graphics","Posts for Facebook and WhatsApp"],["book","📒","Sticker book","Print the season book"],["poster","🖼️","Season posters","Team and player posters to print"],["tnew","🏅","Tournament","Add a tournament day"],["evnew","🎉","Add an event","Party, presentation night, fundraiser"],["sponsors","🤝","Sponsors","Logos and links on the home page"],["fund","💷","Fundraiser","Sell squares on a virtual pitch"],["pom","🏅","Player of the month","Pick the star, make the poster"],["ratings","⭐","Player ratings","Scores out of 10, coaches only"],["splan","🗒️","Session plans","Plan training from the drills library"],["coaches","👥","Coaches","Who can do what"],["insights","📊","Data hub","Stats and charts, coaches only"],["birthdays","🎂","Birthdays","Reminders, coaches only"],["kit","📏","Kit sizes","Shirts, shorts and socks for ordering kit"],["cphotos","🔒","Coach photos","Private photos and videos, coaches only"],["msgs","💬","Messages","Families message the coaches"],["share","📣","Tell another coach","Know a team that would like this? Send them a link"],["help","🛟","Help and changes","Ask for a fix or a change"]];
+const HOME_COACH=[["new","➕","Add a match","Fixture or result"],["qrep","⚡","Quick match report","Score, scorers and notes in. Report and picture out"],["tupd","📲","Send a team update","An alert to every family's phone"],["gfx","🎨","Graphics","Posts for Facebook and WhatsApp"],["book","📒","Sticker book","Print the season book"],["poster","🖼️","Season posters","Team and player posters to print"],["tnew","🏅","Tournament","Add a tournament day"],["evnew","🎉","Add an event","Party, presentation night, fundraiser"],["sponsors","🤝","Sponsors","Logos and links on the home page"],["fund","💷","Fundraiser","Sell squares on a virtual pitch"],["pom","🏅","Player of the month","Pick the star, make the poster"],["ratings","⭐","Player ratings","Scores out of 10, coaches only"],["splan","🗒️","Session plans","Plan training from the drills library"],["coaches","👥","Coaches","Who can do what"],["insights","📊","Data hub","Stats and charts, coaches only"],["birthdays","🎂","Birthdays","Reminders, coaches only"],["kit","📏","Kit sizes","Shirts, shorts and socks for ordering kit"],["cphotos","🔒","Coach photos","Private photos and videos, coaches only"],["msgs","💬","Messages","Families message the coaches"],["share","📣","Tell another coach","Know a team that would like this? Send them a link"],["help","🛟","Help and changes","Ask for a fix or a change"]];
 function homeMenu(more){const tile=([v,ic,t,d],c)=>{if(v==="wrap")t=wrYear()+" Wrapped";if(v==="training"&&TR)d=`Every ${TR.day} ${clock(TR.start)}, ${TR.venue.split(",")[0]}`;if(v==="parents"&&myKids().length)d="Signed in for "+myKids().join(" and ");if(noScores())d=({results:"Every game and "+POTM,players:`Games and awards for each ${PL.replace(/s$/,"")}`,alerts:"Kick-off, half time and full time on your phone",opps:"Every team we play",review:"Appearances and milestones"})[v]||d;else if(NOSC)d=({results:"Every score and "+POTM,players:`Games and awards for each ${PL.replace(/s$/,"")}`})[v]||d;return `<button class="hm-tile${c}" data-view="${v}"><span class="ic">${ic}</span><b>${t}</b><span>${esc(d)}</span></button>`};
   const pics=GAL.filter(galOk),openPolls=POLLS.filter(pollOpen);
   if(openPolls.length||canWrite)HOME_ITEMS.some(x=>x[0]==="votes")||HOME_ITEMS.splice(4,0,["votes","🗳️","Votes",`${RUGBY?"Try":"Goal"} of the month and more`]);
@@ -1266,7 +1267,7 @@ function matchdayView(){const m=matches.find(x=>x.id===mdayMatch)||mdayPick();if
   const parents=done?"":`<section class="card stack"><h3>For parents</h3><div class="mdinfo" style="display:flex;flex-direction:column;gap:6px;font-weight:600">${facts.map(([i,v])=>`<div><span style="display:inline-block;width:26px">${i}</span>${esc(v)}</div>`).join("")}</div>
     ${m.squad&&m.squad.length?`<div><b>👕 Who's playing (${m.squad.length})</b>${wpChips(m.squad)}</div>`:""}
     <div class="btns">${live?`<button class="btn gold" data-tl="${id}">Follow live</button>`:`<button class="btn gold" data-mdayav="${esc(avKey(m))}">Can your ${PRN.kid} make it?</button><button class="btn ghost" data-view="availall">All games</button>`}${mapsUrl(m)?`<a class="btn ghost" href="${mapsUrl(m)}" target="_blank" rel="noopener">🧭 Directions</a>`:""}<button class="btn ghost" data-view="alerts">🔔 Alerts</button></div></section>`;
-  const coach=!canWrite?"":done?`<section class="card stack edit-only"><h3>After the game</h3><div class="btns"><button class="btn gold" data-edit="${id}">Result and ${esc(POTM)}</button>${(tn=>tn?`<button class="btn ghost" data-trep="${esc(tn.id)}">${hasTReport(tn)?"Edit the tournament report":"📝 Write the tournament report"}</button>`:`<button class="btn ghost" data-mdayrep="${id}">${m.report&&m.report.trim()?"Edit the report":"✨ Write the report"}</button>`)(tournamentOf(m))}<button class="btn ghost" data-gfx="ft" data-mid="${id}"${r?"":" disabled"}>Result post</button><button class="btn ghost" data-gfx="potm" data-mid="${id}"${m.potm?"":" disabled"}>PotM post</button></div><div class="btns">${galAdd(m.id)}</div></section>`
+  const coach=!canWrite?"":done?`<section class="card stack edit-only"><h3>After the game</h3><div class="btns">${qrOk(m)&&!(m.report&&m.report.trim())?`<button class="btn gold" data-qrep="${esc(m.id)}">⚡ Quick match report</button>`:""}<button class="btn gold" data-edit="${id}">Result and ${esc(POTM)}</button>${(tn=>tn?`<button class="btn ghost" data-trep="${esc(tn.id)}">${hasTReport(tn)?"Edit the tournament report":"📝 Write the tournament report"}</button>`:`<button class="btn ghost" data-mdayrep="${id}">${m.report&&m.report.trim()?"Edit the report":"✨ Write the report"}</button>`)(tournamentOf(m))}<button class="btn ghost" data-gfx="ft" data-mid="${id}"${r?"":" disabled"}>Result post</button><button class="btn ghost" data-gfx="potm" data-mid="${id}"${m.potm?"":" disabled"}>PotM post</button></div><div class="btns">${galAdd(m.id)}</div></section>`
     :`<section class="card stack edit-only"><h3>For coaches</h3>${m.comp!=="Tournament"||m.tournament_id?`<div class="avsum" style="margin:0">${avSummary(avKey(m))}</div>`:""}
       <div class="btns"><button class="btn ghost" data-pick="${id}">${m.squad&&m.squad.length?`Squad picked (${m.squad.length})`:"Pick squad"}</button><button class="btn gold" data-live="${id}">▶ Line-up and live match</button><button class="btn ghost" data-tbmatch="${id}">📋 Tactics board</button><button class="btn ghost" data-msg="${id}">Parents' message</button><button class="btn ghost" data-medit="${id}">Matchday details</button></div>
       <p class="hint" style="margin:0">Live match has the line-up, the match timer, substitutions and ${SP.goals}; parents follow along and get alerts.</p></section>`;
@@ -2983,7 +2984,7 @@ function mdView(){const m=matches.find(x=>x.id===mdMatch);
   const h2h=m.opp?`<section class="card"><h3>Against ${esc(m.opp)}</h3>${h.length?`<div class="h2h">${h.slice(0,8).map(x=>`<button class="sc-btn" data-md="${esc(x.id)}">${scChip(x)}</button>`).join("")}</div>`:`<p class="hint">${fx?"First time we've played them.":"No other games against them yet."}</p>`}<button class="mini" data-opp="${esc(m.opp)}">All about ${esc(m.opp)}</button></section>`:"";
   const sm=sortMatches(matches.filter(x=>seasonOf(x.date)===seasonOf(m.date)&&!x.practice&&x.stage!=="placeholder"&&!x.postponed&&(result(x)||isLive(x))));const i=sm.findIndex(x=>x.id===m.id);
   const nav=i>=0&&(sm[i-1]||sm[i+1])?`<div class="btns mdnav">${sm[i-1]?`<button class="btn ghost" data-md="${esc(sm[i-1].id)}">← ${esc(sm[i-1].opp||"Previous")}</button>`:"<span></span>"}${sm[i+1]?`<button class="btn ghost" data-md="${esc(sm[i+1].id)}">${esc(sm[i+1].opp||"Next")} →</button>`:""}</div>`:"";
-  const coach=canWrite?`<section class="card edit-only"><h3>Coaches</h3>${m.notes?`<p class="hint">Notes: ${esc(m.notes)}</p>`:""}<div class="mg"><button class="mini" data-medit="${esc(m.id)}">Edit match</button>${rtMatchBtn(m)}<button class="mini" data-gfx="squad" data-mid="${esc(m.id)}">Squad post</button><button class="mini" data-gfx="ft" data-mid="${esc(m.id)}"${r?"":" disabled"}>Result post</button><button class="mini" data-gfx="potm" data-mid="${esc(m.id)}"${m.potm?"":" disabled"}>PotM post</button>${fx&&!m.postponed?`<button class="mini" data-pick="${esc(m.id)}">Pick squad</button><button class="mini" data-live="${esc(m.id)}">▶ Live match</button><button class="mini" data-tbmatch="${esc(m.id)}">📋 Tactics</button><button class="mini" data-msg="${esc(m.id)}">Parents' message</button>`:""}</div>${fx&&!m.postponed&&(m.comp!=="Tournament"||m.tournament_id)?`<div class="avsum">${avSummary(avKey(m))}</div>`:""}${!fx&&r&&!window.DEMO?`<p class="hint" style="margin:10px 0 0">Know a coach at another team who would like this? <button class="mini" data-ttshare="match">📣 Tell them</button></p>`:""}</section>`:"";
+  const coach=canWrite?`<section class="card edit-only"><h3>Coaches</h3>${m.notes?`<p class="hint">Notes: ${esc(m.notes)}</p>`:""}<div class="mg"><button class="mini" data-medit="${esc(m.id)}">Edit match</button>${qrBtn(m)}${rtMatchBtn(m)}<button class="mini" data-gfx="squad" data-mid="${esc(m.id)}">Squad post</button><button class="mini" data-gfx="ft" data-mid="${esc(m.id)}"${r?"":" disabled"}>Result post</button><button class="mini" data-gfx="potm" data-mid="${esc(m.id)}"${m.potm?"":" disabled"}>PotM post</button>${fx&&!m.postponed?`<button class="mini" data-pick="${esc(m.id)}">Pick squad</button><button class="mini" data-live="${esc(m.id)}">▶ Live match</button><button class="mini" data-tbmatch="${esc(m.id)}">📋 Tactics</button><button class="mini" data-msg="${esc(m.id)}">Parents' message</button>`:""}</div>${fx&&!m.postponed&&(m.comp!=="Tournament"||m.tournament_id)?`<div class="avsum">${avSummary(avKey(m))}</div>`:""}${!fx&&r&&!window.DEMO?`<p class="hint" style="margin:10px 0 0">Know a coach at another team who would like this? <button class="mini" data-ttshare="match">📣 Tell them</button></p>`:""}</section>`:"";
   return `<div class="live md">${back}${board}${info}${fx&&!m.postponed&&!(lu&&lu.line)?wpCard(m.squad,m.id):""}${ckCard(m)}${mwCard(m)}${cheerCard(m)}${fx?previewCard(m)+mdReports(m,tn):mdReports(m,tn)+previewCard(m)}${fx&&!m.postponed?`<div class="btns"><button class="btn ghost" data-ics="${esc(m.id)}">🗓️ Add to calendar</button><button class="btn ghost" data-view="calendar">Get every game</button></div><p class="hint">"Add to calendar" saves this game once and won't change if the kick-off time or venue does. "Get every game" keeps your calendar up to date.</p>`:""}${isLive(m)?`<button class="btn gold" data-tl="${esc(m.id)}">🔴 Follow live</button>`:""}${photosCard(m)}${team}${awards}${lineup}${story}${msHtml}${h2h}${canWrite&&fx&&m.opp&&!m.postponed?oppPrep(m):""}${nav}${coach}</div>`;
 }
 function liveNow(){const t=todayLocal();return matches.filter(m=>m.live&&(m.live.status==="live"||m.live.status==="ht"||(m.live.status==="ft"&&m.date===t)))}
@@ -5256,6 +5257,145 @@ document.addEventListener("click",e=>{const th=e.target.closest("table.lb thead 
   const i=[...tr.children].indexOf(th);const rows=[...tb.rows];const cv=(r)=>i===0&&r.dataset.player?r.dataset.player.toLowerCase():i===0&&r.dataset.opp?r.dataset.opp.toLowerCase():cellVal(r.cells[i]);const num=rows.some(r=>typeof cv(r)==="number");
   const dir=th.dataset.sort==="desc"?"asc":th.dataset.sort==="asc"?"desc":(num?"desc":"asc");tr.querySelectorAll("th").forEach(x=>delete x.dataset.sort);th.dataset.sort=dir;
   rows.sort((a,b)=>{const x=cv(a),y=cv(b);if(x===y)return 0;if(x===null)return 1;if(y===null)return -1;const c=typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y));return dir==="asc"?c:-c}).forEach(r=>tb.appendChild(r))});
+// ---------- Quick match report, the "match report machine" (27 Dec 2026) ----------
+// A coach puts in the score, who scored and a few notes. The site saves the result (so Results, the stats, medals and the
+// team page update straight away), writes a child-safe report (AI through the preview function, or a plain draft),
+// checks it, then makes the result picture to share. Nothing is public until the coach saves each step.
+// Child-safe: first names only, nobody picked out for a mistake, no personal details, and for under-7s to under-11s
+// (FA youth rules, faHide) no score, result or scorers in the report or on the picture. The score is still saved.
+let QR=null,QR_BUSY=false;
+const QR_NOTES=["Great teamwork","Never gave up","Lovely passing","Brave in goal","Strong in defence","Played in the cold and rain","Lots of smiles","Someone's first game"];
+const qrOk=m=>!!m&&!m.practice&&!m.tournament_id&&m.comp!=="Tournament"&&m.stage!=="placeholder"&&!!m.date&&m.date<=todayLocal();
+// games from the last three weeks still waiting for a result or a report, newest first
+function qrGames(){const from=new Date(Date.now()-21*864e5).toLocaleDateString("en-CA");
+  return sortMatches(matches.filter(m=>qrOk(m)&&!m.hidden&&!m.postponed&&m.date>=from&&!(result(m)&&m.report&&m.report.trim()))).reverse()}
+function qrStart(id){const m=matches.find(x=>x.id===id);if(!qrOk(m))return false;
+  const roster=players.filter(inGames).map(p=>p.name),had=Object.keys(played(m));
+  const who=had.length?had:(m.squad||[]).filter(n=>players.some(p=>p.name===n)).length?(m.squad||[]).filter(n=>players.some(p=>p.name===n)):roster;
+  QR={id,step:1,us:m.us??"",them:m.them??"",usAuto:m.us==null,played:Object.fromEntries(who.map(n=>[n,+played(m)[n]||0])),assists:Object.assign({},assistsOf(m)),
+    potm:m.potm||"",notes:"",text:"",safe:faHide(m),showWho:!had.length&&!(m.squad||[]).length,firstPotm:m.potm||null};
+  return true}
+const qrSum=()=>Object.values(QR.played).reduce((a,b)=>a+(+b||0),0);
+const qrM=()=>QR&&matches.find(x=>x.id===QR.id);
+function qrHead(m){return `${m.ha==="A"?"Away at":m.ha==="H"?"Home to":"v"} ${esc(m.opp||"Opponent")} · ${esc(longDate(m.date))}`}
+function qrView(){
+  if(!canWrite)return `<div class="card empty">This page is for coaches. <button class="mini" data-view="login">Coach sign in</button></div>`;
+  const back=`<div class="btns"><button class="mini" data-view="home">← Home</button></div>`;
+  if(QR&&!qrM())QR=null;
+  if(!QR){const g=qrGames();
+    return `<div class="stack">${back}<section class="card stack"><h2 style="margin:0">⚡ Quick match report</h2><p class="hint" style="margin:0">Put in the score, who scored and a few notes. The site saves the result, writes a report the parents can read and makes a picture to share. About a minute.</p></section>
+    ${g.length?`<section class="card stack"><h3 style="margin:0">Which game?</h3>${g.map(m=>`<button class="qr-game" data-qrep="${esc(m.id)}"><b>${qrHead(m)}</b><span>${isLive(m)?"Being played now":result(m)?"Result in, no report yet":"Waiting for the result"}${m.comp?` · ${esc(compName(m.comp))}`:""}</span></button>`).join("")}</section>`
+      :`<div class="card empty">No games from the last three weeks are waiting for a result or a report.${crCan("new")?` <button class="mini" data-view="new">➕ Add a match</button>`:""}</div>`}
+    <p class="hint">Tournament games get one report for the whole day: open the tournament and tap <b>Write tournament report</b>.</p></div>`}
+  const m=qrM(),steps=["The result","The report","Share"].map((s,i)=>`<span class="${QR.step===i+1?"on":QR.step>i+1?"done":""}">${QR.step>i+1?"✓":i+1} ${s}</span>`).join("");
+  const top=`${back}<section class="card stack"><h2 style="margin:0">⚡ Quick match report</h2><p class="hint" style="margin:0">${qrHead(m)}</p><div class="qr-steps">${steps}</div></section>`;
+  if(QR.step===1)return `<div class="stack">${top}${qrStep1(m)}</div>`;
+  if(QR.step===2)return `<div class="stack">${top}${qrStep2(m)}</div>`;
+  return `<div class="stack">${top}${qrStep3(m)}</div>`}
+function qrStep1(m){const names=Object.keys(QR.played),all=[...new Set([...players.filter(inGames).map(p=>p.name),...names])];
+  const step=(k,v)=>`<div class="qr-num"><button type="button" data-qrsc="${k}|-1" aria-label="One less"${v===""||+v<=0?" disabled":""}>−</button><output>${v===""?"–":v}</output><button type="button" data-qrsc="${k}|1" aria-label="One more">+</button></div>`;
+  const sum=qrSum(),mism=!NOSC&&QR.us!==""&&+QR.us!==sum&&sum>0;
+  return `<section class="card stack"><h3 style="margin:0">Final score</h3>
+    <div class="qr-score"><div><span>${esc(TEAM.name)}</span>${step("us",QR.us)}</div><b>–</b><div><span>${esc(m.opp||"Them")}</span>${step("them",QR.them)}</div></div>
+    ${QR.safe?`<p class="hint" style="margin:0">🛡️ Under-11s and younger: the score is saved for the coaches, but the report and the picture leave out the score, the result and who scored (FA youth rules).</p>`:""}</section>
+  <section class="card stack"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">Who played (${names.length})</h3><button class="mini" id="qrWho">${QR.showWho?"Done":"Change"}</button></div>
+    ${QR.showWho?`<div class="qr-chips">${all.map(n=>`<button type="button" class="qr-chip" data-qrpl="${esc(n)}" aria-pressed="${n in QR.played}">${n in QR.played?"✓ ":""}${esc(n)}</button>`).join("")}</div>`
+      :`<p class="hint" style="margin:0">${names.length?esc(names.join(", ")):"Nobody ticked yet. Tap Change."}</p>`}</section>
+  ${NOSC?"":`<section class="card stack"><h3 style="margin:0">${RUGBY?"Who scored a try":"Who scored"}</h3><p class="hint" style="margin:0">Tap a name once for each ${SP.goal}. Tap − to take one off.</p>
+    <div class="qr-chips">${names.map(n=>{const g=+QR.played[n]||0;return `<span class="qr-sc${g?" on":""}"><button type="button" data-qrg="${esc(n)}">${esc(n)}${g?` <b>${SP.ball}${g>1?" "+g:""}</b>`:""}</button>${g?`<button type="button" class="qr-minus" data-qrgm="${esc(n)}" aria-label="One less ${SP.goal} for ${esc(n)}">−</button>`:""}</span>`}).join("")||`<span class="hint">Tick who played first.</span>`}</div>
+    ${mism?`<p class="hint" style="margin:0;color:var(--warnInk)">The scorers add up to ${sum}. Fine if there was an own goal${RUGBY?" or a kick":""}.</p>`:""}</section>`}
+  <section class="card stack"><label class="f">${esc(POTM.charAt(0).toUpperCase()+POTM.slice(1))}<select id="qrPotm"><option value="">Not chosen</option>${names.map(n=>`<option${n===QR.potm?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
+    <label class="f">A few notes for the report (optional)<textarea id="qrNotes" rows="4" maxlength="600" placeholder="e.g. lovely passing in the second half, Ava's first game in goal, everyone kept going in the rain">${esc(QR.notes)}</textarea></label>
+    <div class="qr-chips">${QR_NOTES.map(t=>`<button type="button" class="qr-chip sm" data-qrn="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>
+    <p class="hint" style="margin:0">First names only. The report praises effort and teamwork and never picks a child out for a mistake.</p></section>
+  <div class="btns"><button class="btn gold" id="qrGo"${QR_BUSY?" disabled":""}>${QR_BUSY?"Writing your report…":"✨ Save the result and write the report"}</button><button class="btn ghost" data-view="qrep">Cancel</button></div>`}
+function qrStep2(){const c=qrChecks(QR.text);
+  return `<section class="card stack"><h3 style="margin:0">Your report</h3><p class="hint" style="margin:0">The result is saved. Read the report and change anything you like. Parents see it once you save it.</p>
+    <textarea id="qrText" rows="14">${esc(QR.text)}</textarea><div id="qrChecks">${qrChecksHtml(c)}</div>
+    <div class="btns"><button class="btn gold" id="qrSave"${QR_BUSY?" disabled":""}>Save the report</button><button class="btn ghost" id="qrAgain"${QR_BUSY?" disabled":""}>${QR_BUSY?"Writing…":"✨ Write it again"}</button><button class="btn ghost" id="qrBack">← Back to the result</button></div></section>`}
+function qrStep3(m){
+  return `<section class="card stack"><h3 style="margin:0">✅ It's on the team site</h3><p style="margin:0">The result, the stats and the report are live${m.potm?`, and ${esc(m.potm)} is ${esc(POTM)}`:""}.</p>
+    <div class="btns"><button class="btn gold" id="qrShare">📤 Share the report</button><button class="btn ghost" data-md="${esc(m.id)}">See the match page</button></div></section>
+  <section class="card stack"><h3 style="margin:0">🎨 Picture for Facebook and WhatsApp</h3><div class="qr-pic" id="qrPic"><span class="hint">Making the picture…</span></div>
+    <label class="row" style="cursor:pointer;gap:8px;justify-content:flex-start"><input type="checkbox" id="qrSafe"${QR.safe?" checked":""} style="width:20px;height:20px">Leave out the score and scorers${faHide(m)?" (FA youth rules for this age group)":""}</label>
+    <div class="btns"><label class="btn ghost bup">📷 Add a team photo<input type="file" accept="image/*" id="qrPhoto" hidden></label><button class="btn gold" id="qrPicSave">Save the picture</button><button class="btn ghost" id="qrCap">Copy the caption</button></div>
+    <p class="hint" style="margin:0">Only use photos the club has parents' consent for. <button class="mini" id="qrPicEdit">More options in Graphics</button></p></section>
+  <div class="btns"><button class="btn ghost" data-view="qrep">⚡ Another game</button><button class="btn ghost" data-view="home">Done</button></div>`}
+// the safety check on the report text: advice for the coach, who can still save
+const QR_NEG=/\b(poor(ly)?|terrible|awful|useless|rubbish|lazy|sloppy|careless|clumsy|blame[ds]?|fault|mistakes?|let (us|the team|everyone) down|should have|cost us|disappointing|gave away|own goal)\b/gi;
+const QR_PERSONAL=/\b(school|primary|years? old|aged \d+|address|street|postcode)\b|@\S+|\b0\d{3,4}\s?\d{3}\s?\d{3,4}\b/gi;
+const QR_SCORE=/\b\d{1,2}\s?[-–:]\s?\d{1,2}\b|\b(won|wins?|winning|beat|lost|losing|defeat(ed)?|draw|drew|scored|scorers?|goals?|hat-?tricks?|clean sheets?|assist(ed|s)?|tries|try scorers?)\b/gi;
+function qrChecks(t){t=String(t||"");const found=re=>[...new Set((t.match(re)||[]).map(x=>x.trim().toLowerCase()))];
+  const sq=players.map(p=>p.name),sur=[];
+  sq.forEach(n=>{const re=new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}\\s+([A-Z][a-z'’-]{2,})`,"g");let x;while((x=re.exec(t))){if(!sq.includes(x[1])&&!/^(And|But|Or|Then|What|Well|We|Our|The)$/.test(x[1]))sur.push(n+" "+x[1])}});
+  const out=[{ok:!sur.length,t:"First names only",d:sur.length?`Looks like a surname: ${[...new Set(sur)].join(", ")}`:""},
+    {ok:!found(QR_NEG).length,t:"Kind about every child",d:found(QR_NEG).length?`Check: ${found(QR_NEG).join(", ")}`:""},
+    {ok:!found(QR_PERSONAL).length,t:"No personal details",d:found(QR_PERSONAL).length?`Check: ${found(QR_PERSONAL).join(", ")}`:""}];
+  if(QR&&QR.safe){const s=found(QR_SCORE),noIn=s.filter(x=>!/^goals?$/.test(x)||/\bgoals?\b/i.test(t.replace(/\b(in|between the|goal ?kick|the) goals?\b/gi,"")));
+    out.push({ok:!noIn.length,t:"No score, result or scorers (FA youth rules)",d:noIn.length?`Check: ${noIn.join(", ")}`:""})}
+  return out}
+function qrChecksHtml(c){return `<div class="qr-checks">${c.map(x=>`<div class="${x.ok?"ok":"warn"}">${x.ok?"✅":"⚠️"} <b>${esc(x.t)}</b>${x.d?`<span>${esc(x.d)}</span>`:""}</div>`).join("")}</div>`}
+// the coach's notes go to the report writer as they are; the plain draft adds them as a paragraph
+function qrNotesLine(){const n=String(QR.notes||"").trim().replace(/\s+/g," ");return n?`📝 From the coaches: ${n.replace(/[.!]?$/,".")}`:""}
+async function qrWrite(m){let txt=null,why="";
+  try{const {data,error}=await sb.functions.invoke("preview",{body:fnBody({match:m.id,kind:"report",notes:String(QR.notes||"").slice(0,600),childSafe:true,
+    team:Object.assign({name:TEAM.name,ageGroup:TEAM.ageGroup,publicScores:TEAM.publicScores===false||QR.safe?false:TEAM.publicScores},NOSC?{noScorers:true}:{},RUGBY?{sport:SP.key}:{})})});
+    if(!error&&data&&data.text)txt=data.text;else why=(data&&data.error)||""}catch(e){}
+  if(!txt){const d=draftReport(m).split("\n\n"),nl=qrNotesLine();if(nl)d.splice(Math.max(1,d.length-1),0,nl);txt=d.join("\n\n");
+    toast(why==="no_key"?"AI reports aren't switched on yet, so here's a simple report from the result and your notes.":"Couldn't reach the report writer, so here's a simple report from the result and your notes.")}
+  return txt}
+function qrRead(){const p=$("#qrPotm"),n=$("#qrNotes"),t=$("#qrText");if(p)QR.potm=p.value;if(n)QR.notes=n.value;if(t)QR.text=t.value}
+const qrRaw=id=>RAW.find(x=>x.id===id);
+async function qrSaveResult(){const m=qrM();if(!m)return;qrRead();
+  if(QR.us===""||QR.them===""){toast("Put in both scores first (0 is fine).");return}
+  if(!Object.keys(QR.played).length){toast("Tick who played first.");return}
+  const pl=QR.played,body={us:+QR.us,them:+QR.them,played:pl,assists:Object.fromEntries(Object.entries(QR.assists||{}).filter(([n,a])=>n in pl&&+a>0)),potm:QR.potm||null,postponed:false,check:"",updated:new Date().toISOString()};
+  QR_BUSY=true;render();
+  try{await db.collection("matches").doc(m.id).update(body)}catch(e){QR_BUSY=false;render();toast("Couldn't save the result. Check your connection and try again.");return}
+  Object.assign(m,body);const r=qrRaw(m.id);if(r)Object.assign(r,body);
+  if(body.potm&&body.potm!==QR.firstPotm){QR.firstPotm=body.potm;alSend({potm:m.id}).then(x=>{if(x!=null&&x>=0)toast(`${POTM.charAt(0).toUpperCase()+POTM.slice(1)} sent to parents' phones.`)})}
+  toast("Result saved. Writing your report…");
+  QR.text=await qrWrite(m);QR_BUSY=false;QR.step=2;render();window.scrollTo({top:0})}
+async function qrSaveReport(){const m=qrM();if(!m)return;qrRead();const txt=QR.text.trim();if(!txt){toast("The report is empty.");return}
+  const bad=qrChecks(txt).filter(x=>!x.ok);if(bad.length&&!confirm(`The safety check found something to look at:\n\n${bad.map(x=>`• ${x.t}: ${x.d}`).join("\n")}\n\nSave the report anyway?`))return;
+  QR_BUSY=true;render();
+  try{await db.collection("matches").doc(m.id).update({report:txt})}catch(e){QR_BUSY=false;render();toast("Couldn't save the report. Check your connection and try again.");return}
+  m.report=txt;const r=qrRaw(m.id);if(r)r.report=txt;QR_BUSY=false;QR.step=3;render();window.scrollTo({top:0});toast("Report saved. It's on the team site.");qrPaint()}
+// the result picture, drawn by gfx.js (the Graphics page) and shown here as an image
+async function qrPaint(){const m=qrM(),box=$("#qrPic");if(!m||!box)return;
+  try{const g=await gfxReady();if(g.ready)await g.ready;await g.loadMatch(m,"ft",{safe:QR.safe});const src=g.snapshot&&g.snapshot();
+    if(src&&$("#qrPic"))$("#qrPic").innerHTML=`<img src="${src}" alt="Full time picture v ${esc(m.opp||"")}">`}
+  catch(e){if($("#qrPic"))$("#qrPic").innerHTML=`<span class="hint">Couldn't make the picture here. Tap More options in Graphics.</span>`}}
+// a game today or in the last three days with no result yet: a nudge on the coaches' home page
+function qrHomeCard(){if(!canWrite)return "";const from=new Date(Date.now()-3*864e5).toLocaleDateString("en-CA");
+  const m=qrGames().find(x=>x.date>=from&&!result(x)&&!isLive(x));if(!m)return "";
+  return `<section class="card qr-home edit-only"><b>⚡ How did it go ${m.ha==="A"?"at":"against"} ${esc(m.opp||"the other team")}?</b><span>Put in the score and a few notes. The site writes the report and makes the picture.</span><button class="btn gold" data-qrep="${esc(m.id)}">Quick match report</button></section>`}
+const qrBtn=m=>canWrite&&qrOk(m)?`<button class="mini" data-qrep="${esc(m.id)}">⚡ Quick report</button>`:"";
+// tapping the Quick match report tile starts again from the list of games
+document.addEventListener("click",e=>{const v=e.target.closest&&e.target.closest('[data-view="qrep"]');if(v){QR=null;QR_BUSY=false}},true);
+document.addEventListener("input",e=>{if(!QR)return;const id=e.target.id;if(id==="qrNotes")QR.notes=e.target.value;else if(id==="qrText"){QR.text=e.target.value;const c=$("#qrChecks");if(c)c.innerHTML=qrChecksHtml(qrChecks(QR.text))}});
+document.addEventListener("change",async e=>{if(!QR)return;const t=e.target;
+  if(t.id==="qrPotm")QR.potm=t.value;
+  if(t.id==="qrSafe"){QR.safe=t.checked;qrPaint()}
+  if(t.id==="qrPhoto"&&t.files&&t.files[0]){const g=await gfxReady();if(g.photo){await g.photo(t.files[0]);const src=g.snapshot();if(src&&$("#qrPic"))$("#qrPic").innerHTML=`<img src="${src}" alt="Full time picture">`}t.value=""}});
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.qrep){if(!canWrite)return;e.stopPropagation();if(qrStart(d.qrep)){setView("qrep")}return}
+  if(!QR||view!=="qrep")return;
+  if(d.qrsc){qrRead();const [k,n]=d.qrsc.split("|");const v=Math.max(0,(+QR[k]||0)+ +n);QR[k]=v;if(k==="us")QR.usAuto=false;render();return}
+  if(d.qrpl){qrRead();const n=d.qrpl;if(n in QR.played){delete QR.played[n];if(QR.potm===n)QR.potm=""}else QR.played[n]=0;if(QR.usAuto&&QR.us!=="")QR.us=qrSum();render();return}
+  if(d.qrg||d.qrgm){qrRead();const n=d.qrg||d.qrgm;QR.played[n]=Math.max(0,(+QR.played[n]||0)+(d.qrg?1:-1));if(QR.usAuto||QR.us===""){QR.us=qrSum();QR.usAuto=true}if(QR.them==="")QR.them=0;render();return}
+  if(d.qrn){qrRead();const cur=String(QR.notes||"").trim();QR.notes=cur?`${cur.replace(/[.,]?$/,"")}. ${d.qrn}`:d.qrn;render();const n=$("#qrNotes");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
+  if(b.id==="qrWho"){qrRead();QR.showWho=!QR.showWho;render();return}
+  if(b.id==="qrGo"){if(!QR_BUSY)qrSaveResult();return}
+  if(b.id==="qrBack"){qrRead();QR.step=1;render();return}
+  if(b.id==="qrAgain"){const m=qrM();if(!m||QR_BUSY)return;if(QR.text.trim()&&!confirm("Write the report again? Your changes in the box will go."))return;QR_BUSY=true;render();QR.text=await qrWrite(m);QR_BUSY=false;render();return}
+  if(b.id==="qrSave"){if(!QR_BUSY)qrSaveReport();return}
+  if(b.id==="qrShare"){const m=qrM();if(!m)return;const text=shareText(m,"report");
+    if(navigator.share){try{await navigator.share({text});return}catch(er){if(er&&er.name==="AbortError")return}}
+    try{await navigator.clipboard.writeText(text);toast("Copied. Paste it into WhatsApp.")}catch(er){prompt("Copy this",text)}return}
+  if(b.id==="qrPicSave"||b.id==="qrCap"){const g=await gfxReady();if(g.ready)await g.ready;const x=document.getElementById(b.id==="qrPicSave"?"saveBtn":"copyCap");if(x)x.click();return}
+  if(b.id==="qrPicEdit"){const m=qrM();if(!m)return;F=null;playerView=null;setView("gfx");await (await gfxReady()).loadMatch(m,"ft",{safe:QR.safe});return}
+});
 // ---------- events ----------
 document.addEventListener("click",async e=>{
   if(e.target.closest("a.maplink,.hero a.pill"))return;
@@ -6405,7 +6545,7 @@ document.addEventListener("change",e=>{if(view!=="poster")return;const id=e.targ
   const {data:{session}}=await sb.auth.getSession();me=session?.user||null;
   sb.auth.onAuthStateChange((_ev,s)=>{const u=s?.user||null;if((u&&u.id)!==(me&&me.id)){me=u;checkCoach()}});
   db.collection("players").onSnapshot(s=>{players=s.docs.map(d=>Object.assign({id:d.id},d.data()));window.GFX&&GFX.setSquad(players.filter(inGames).sort((a,b)=>(+a.num||99)-(+b.num||99)));if(view!=="new"&&view!=="edit"&&view!=="login"&&view!=="setup")render()},()=>toast("Couldn't load the squad. Reload the page."));
-  const formOpen=()=>["new","edit","login","tnew","tedit","hnew","hedit","setup"].includes(view)||(view==="md"&&(mdWrite||mdPrevWrite))||(view==="tr"&&trWrite)||(view==="training"&&!!trEdit)||(view==="drills"&&!!drEdit)||view==="design";
+  const formOpen=()=>view==="qrep"||["new","edit","login","tnew","tedit","hnew","hedit","setup"].includes(view)||(view==="md"&&(mdWrite||mdPrevWrite))||(view==="tr"&&trWrite)||(view==="training"&&!!trEdit)||(view==="drills"&&!!drEdit)||view==="design";
   db.collection("matches").onSnapshot(s=>{RAW=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(m=>m.stage!=="placeholder");matches=pubMatches();if(PRACTICE)matches.push(PRACTICE);if(!formOpen())render()},()=>toast("Couldn't load the results. Reload the page."));
   db.collection("tournaments").onSnapshot(s=>{tournaments=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!formOpen())render()},()=>{});
   db.collection("honours").onSnapshot(s=>{honours=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!formOpen())render()},()=>{});
@@ -6421,7 +6561,7 @@ document.addEventListener("change",e=>{if(view!=="poster")return;const id=e.targ
   {const qho=new URLSearchParams(location.search).get("handover");if(qho&&NATIVE)await abTake(qho)}
   if(new URLSearchParams(location.search).has("alerts")){view="alerts";render()}
   {const q=new URLSearchParams(location.search).get("msgs");if(q)mxThread=mxKid=q}
-  for(const v of ["msgs","fixtures","gallery","calendar","training","help","setup","votes","matchday","privacy","parents","sponsors","pom","drills","cphotos","notices","cards","certs","poster"])if(new URLSearchParams(location.search).has(v))setView(v);
+  for(const v of ["qrep","msgs","fixtures","gallery","calendar","training","help","setup","votes","matchday","privacy","parents","sponsors","pom","drills","cphotos","notices","cards","certs","poster"])if(new URLSearchParams(location.search).has(v))setView(v);
   if(new URLSearchParams(location.search).has("fund")){view="fund";render();fundReturn(new URLSearchParams(location.search))}
   const qm=new URLSearchParams(location.search).get("match");if(qm){mdMatch=qm;mdFrom="results";view="md";render()}
   const qev=new URLSearchParams(location.search).get("event");if(qev){evOpen=qev;view="event";render()}

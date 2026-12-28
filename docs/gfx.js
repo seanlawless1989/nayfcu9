@@ -327,14 +327,14 @@ function drawFT(){
   if(homeUs){drawCrest(left.x,left.y,left.w,left.h);drawOppCrest(right.x+30,right.y,right.w-60,right.h,S.opp)}
   else{drawOppCrest(left.x+30,left.y,left.w-60,left.h,S.opp);drawCrest(right.x,right.y,right.w,right.h)}
   const us=S.us??"",them=S.them??"";const score=homeUs?`${us} - ${them}`:`${them} - ${us}`;
-  X.fillStyle=C.ink;X.textAlign="center";X.font=font(132,DISPLAY);X.fillText(score,540,900);
+  X.fillStyle=C.ink;X.textAlign="center";if(S.ftSafe){X.font=font(84,DISPLAY);fit("WELL PLAYED",440,84,DISPLAY);X.fillText("WELL PLAYED",540,885)}else{X.font=font(132,DISPLAY);X.fillText(score,540,900)}
   X.font=font(26,BODY,800);const oppLine=(homeUs?"v ":"at ")+(S.opp||"");fit(oppLine,420,26,BODY,800);X.fillText(oppLine,540,945);
   // scorers under our crest
-  const sc=Object.entries(GOALS()).filter(([n,g])=>g>0&&squad.some(p=>p.name===n));
+  const sc=S.ftSafe?[]:Object.entries(GOALS()).filter(([n,g])=>g>0&&squad.some(p=>p.name===n));
   const sx=homeUs?left.x+left.w/2:right.x+right.w/2;
-  const as=RG?[]:Object.entries(ASTS()).filter(([n,a])=>a>0&&squad.some(p=>p.name===n));
+  const as=RG||S.ftSafe?[]:Object.entries(ASTS()).filter(([n,a])=>a>0&&squad.some(p=>p.name===n));
   const lines=sc.map(([n,g])=>({t:n.toUpperCase()+(g>1?` X${g}`:""),a:false}));
-  if(RG){const kk=Object.entries(S.kicks||{}).filter(([,k])=>kickStr(k));if(kk.length)lines.push({t:"KICKS: "+kk.map(([n,k])=>n.toUpperCase()+" "+Object.keys(KSHORT).filter(t=>+k[t]>0).map(t=>k[t]+KSHORT[t][0]).join(" ")).join(", "),a:true})}
+  if(RG&&!S.ftSafe){const kk=Object.entries(S.kicks||{}).filter(([,k])=>kickStr(k));if(kk.length)lines.push({t:"KICKS: "+kk.map(([n,k])=>n.toUpperCase()+" "+Object.keys(KSHORT).filter(t=>+k[t]>0).map(t=>k[t]+KSHORT[t][0]).join(" ")).join(", "),a:true})}
   if(as.length)lines.push({t:"ASSISTS: "+as.map(([n,a])=>n.toUpperCase()+(a>1?` X${a}`:"")).join(", "),a:true});
   const step=lines.length>4?21:28;X.textAlign="center";
   lines.slice(0,5).forEach((l,i)=>{X.fillStyle=l.a?C.blueDeep:C.ink;const sz=l.a?(lines.length>4?16:19):(lines.length>4?20:26);fit(l.t,250,sz,DISPLAY);X.fillText(l.t,sx,982+i*step)});X.fillStyle=C.ink;
@@ -439,6 +439,7 @@ function drawMilestone(){
   X.fillStyle=C.blue;X.fillRect(0,900,W,180);X.fillStyle=C.white;X.textAlign="left";X.font=font(28,BODY,800);if(HAS_SP())X.fillText("Proudly sponsored by",60,1000);drawSponsor(960,990,62);
 }
 function render(){
+  {const fs=$("ftSafe");if(fs)fs.checked=!!S.ftSafe}
   X.save();X.setTransform(DPR,0,0,DPR,0,0);X.imageSmoothingQuality="high";X.clearRect(0,0,W,W);
   if(S.mode==="ft")drawFT();else if(S.mode==="potm")drawPotm();else if(S.mode==="month")drawMonth();else if(S.mode==="ms")drawMilestone();else drawSquad();
   X.restore();caption();
@@ -457,7 +458,8 @@ function caption(){
     const opener=res==="WIN"?"What a performance! 🎉":(res==="DRAW"?"Honours even today.":"Not our day, but so proud of the effort. 💪");
     const asl=RG?"":Object.entries(ASTS()).filter(([n,a])=>a>0).map(([n,a])=>`🅰️ ${n}${a>1?` x${a}`:""}`).join("\n");
     const kl=RG?Object.entries(S.kicks||{}).filter(([,k])=>kickStr(k)).map(([n,k])=>`🎯 ${n} (${kickStr(k)})`).join("\n"):"";
-    t=`FULL TIME: ${TEAM.name} ${us} - ${them} ${opp}\n\n${opener}\n\n${sc?`${RG?"Our try scorers":"Our scorers"}:\n${sc}\n\n`:""}${kl?`Kicks:\n${kl}\n\n`:""}${asl?`Assists:\n${asl}\n\n`:""}${S.ftPotm?`${(TEAM.potm&&TEAM.potm.icon)||"🏆"} ${(TEAM.potm&&TEAM.potm.sponsor?TEAM.potm.sponsor+" ":"")}Player of the Match: ${S.ftPotm}\n\n`:""}${sp.trim()}\n\n${TEAM.hashtags||""}`;
+    if(S.ftSafe)t=`FULL TIME: ${TEAM.name} v ${opp}\n\nSo proud of the effort today. 💪\n\n${S.ftPotm?`${(TEAM.potm&&TEAM.potm.icon)||"🏆"} ${(TEAM.potm&&TEAM.potm.sponsor?TEAM.potm.sponsor+" ":"")}Player of the Match: ${S.ftPotm}\n\n`:""}${sp.trim()}\n\n${TEAM.hashtags||""}`.replace(/\n{3,}/g,"\n\n");
+    else t=`FULL TIME: ${TEAM.name} ${us} - ${them} ${opp}\n\n${opener}\n\n${sc?`${RG?"Our try scorers":"Our scorers"}:\n${sc}\n\n`:""}${kl?`Kicks:\n${kl}\n\n`:""}${asl?`Assists:\n${asl}\n\n`:""}${S.ftPotm?`${(TEAM.potm&&TEAM.potm.icon)||"🏆"} ${(TEAM.potm&&TEAM.potm.sponsor?TEAM.potm.sponsor+" ":"")}Player of the Match: ${S.ftPotm}\n\n`:""}${sp.trim()}\n\n${TEAM.hashtags||""}`;
   } else if(S.mode==="month"){
     const mn=S.month?new Date(S.month+"-01T12:00:00").toLocaleDateString("en-GB",{month:"long"}):"";
     t=`📅 ${mn.toUpperCase()} FIXTURES 📅\n\n${MONTH_LIST.map(m=>`${new Date(m.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}: ${m.ha==="A"?"away at":"v"} ${m.opp}${m.ko?`, ${m.ko} KO`:""}${m.venue?` (${m.venue})`:""}`).join("\n")||"No fixtures this month."}\n\nCome and support the ${TEAM.players||"team"}! ${TEAM.cheer||""}${sp}\n\n${TEAM.shortHashtags||""}`;
@@ -574,6 +576,9 @@ function onUpload(id,key,persist){$(id).addEventListener("change",async e=>{cons
   IMG[key]=img;thumbs();render()})}
 onUpload("crestUp","crest","logo");onUpload("sponsorUp","sponsor","logo");onUpload("coffeyUp","coffey","logo");onUpload("octopusUp","octopus","logo");onUpload("oppCrest","opp","opp");
 onUpload("squadPhoto","squadPhoto");onUpload("ftPhoto","ftPhoto");
+{const us=$("themScore"),row=us&&us.closest(".grow");if(row){const l=document.createElement("label");l.className="f";l.style.cssText="flex-direction:row;align-items:center;gap:8px";
+  l.innerHTML='<input type="checkbox" id="ftSafe" style="width:20px;height:20px"> Leave out the score and scorers (FA youth rules for under-7s to under-11s)';row.after(l);
+  $("ftSafe").addEventListener("change",e=>{S.ftSafe=e.target.checked;save();render()})}}
 $("potmPhoto").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;let img=await loadImg(await readFile(f));if(!img)return;img=await loadImg(shrink(img,2400));
   UP.img=img;UP.for=S.potm||"";IMG.potmPhoto=img;S.pp="up";S.pLay="split";e.target.value="";thumbs();posterUI();save();render()});
 $("clearLogos").addEventListener("click",async()=>{const BUILTIN={crest:TEAM.crest||"crest.png",sponsor:TEAM.sponsor&&TEAM.sponsor.logo,octopus:TEAM.kitSponsor&&TEAM.kitSponsor.logo};for(const k of["crest","sponsor","coffey","octopus"]){delete logos[k];IMG[k]=BUILTIN[k]?await loadImg(BUILTIN[k]):null}store.set(SK+".logos",logos);thumbs();render();toast("Back to the club's standard logos.")});
@@ -602,8 +607,8 @@ $("copyCap").addEventListener("click",()=>{if(!oldOk())return;const ta=$("captio
 // ---------- portal hooks ----------
 window.GFX={
   setSquad(list){squad=list.map(p=>({name:p.name,num:p.num??""}));buildPickers();potmPick(true)},
-  async loadMatch(m,mode){
-    Object.assign(S,{tour:false,opp:m.opp||"",date:m.date||"",ko:m.ko||"",venue:m.venue||"",comp:m.comp||"League",ha:m.ha==="A"?"A":"H",
+  async loadMatch(m,mode,o){
+    Object.assign(S,{ftSafe:!!(o&&o.safe),tour:false,opp:m.opp||"",date:m.date||"",ko:m.ko||"",venue:m.venue||"",comp:m.comp||"League",ha:m.ha==="A"?"A":"H",
       picked:Object.keys(m.played||{}).length?Object.keys(m.played):(m.squad||[]).slice(),goals:Object.fromEntries(Object.entries(m.played||{}).filter(([,g])=>g>0)),
       us:m.us??null,them:m.them??null,usManual:m.us!=null,ftPotm:m.potm||"",assists:Object.assign({},m.assists||{})});
     if(RG)S.kicks=JSON.parse(JSON.stringify(m.kicks||{}));
@@ -617,10 +622,13 @@ window.GFX={
   async loadPom(x){Object.assign(S,{potm:x.player,potmKind:"month",pomMonth:x.month,pomNote:x.note||"",tname:"",opp:"",date:x.month+"-01"});buildPickers();syncInputs();await potmPick();setMode("potm")},
   loadMilestone(n,label){Object.assign(S,{msPlayer:n,msLabel:label});buildPickers();save();setMode("ms")},
   loadMonth(ym){S.month=ym;MONTH_LIST=window.monthFixtures?window.monthFixtures(ym):[];buildPickers();save();setMode("month")},
+  // for the Quick match report: the picture as it is now, and a team photo for it
+  snapshot(){render();return cv.toDataURL("image/png")},
+  async photo(f){const img=await loadImg(await readFile(f));if(!img)return;IMG.ftPhoto=await loadImg(shrink(img,2400));thumbs();render()},
   refresh(){if(S.mode==="month")MONTH_LIST=window.monthFixtures?window.monthFixtures(S.month):[];render()}
 };
 // ---------- boot ----------
-(async function(){
+window.GFX.ready=(async function(){
   const BUILTIN={crest:TEAM.crest||"crest.png",sponsor:TEAM.sponsor&&TEAM.sponsor.logo,octopus:TEAM.kitSponsor&&TEAM.kitSponsor.logo};
   for(const k of["crest","sponsor","coffey","octopus"])IMG[k]=logos[k]?await loadImg(logos[k]):(BUILTIN[k]?await loadImg(BUILTIN[k]):null);
   IMG.coffeyLogo=TEAM.potm&&TEAM.potm.logo?await loadImg(TEAM.potm.logo):null;
