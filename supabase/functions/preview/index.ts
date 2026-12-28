@@ -1,6 +1,7 @@
 // Drafts a match preview or match report with Claude for a coach to edit before saving.
 //   POST {match: "<id>"}                  "Suggest a preview" on an upcoming game's match page
 //   POST {match: "<id>", kind: "report"}  "Suggest a report" on a played game: uses the result, awards and the Live-mode timeline
+//   POST {match: "<id>", kind: "report", notes: "..."}  the Quick match report: the same, plus a few words from the coach
 //   POST {kind: "session", ask: {focus, mins, age, squad}, drills: [{id, title, focus, minutes}]}  "Suggest a session" on a
 //        coach's session plan: picks from the site's own drills library and returns {blocks: [{id, mins, note}], note}
 // Both come from a signed-in coach's phone. Returns {text}. Nothing is saved here: the coach reads the draft, changes it and saves it themselves.
@@ -16,11 +17,12 @@ let db = HOME;
 const KEY = Deno.env.get("ANTHROPIC_API_KEY");
 // The site sends its own team.js name, age group and score setting with each request, so every club's copy
 // works without extra secrets. Team setup answers (team_settings) win over both; see loadTeam().
-let US = Deno.env.get("TEAM_NAME") ?? "our team";
-let AGE = Deno.env.get("AGE_GROUP") ?? "";
-let SCORES = Deno.env.get("PUBLIC_SCORES") !== "false";
+let US = "", AGE = "", SCORES = true;
+// back to the secrets' values at the start of every request, so one team's answers never carry over to the next request
+const resetTeam = () => { US = Deno.env.get("TEAM_NAME") ?? "our team"; AGE = Deno.env.get("AGE_GROUP") ?? ""; SCORES = Deno.env.get("PUBLIC_SCORES") !== "false"; SPORT = Deno.env.get("SPORT") ?? "football"; };
 // "football" (the default), "rugby-union" or "rugby-league": from the site (TEAM.sport), Team setup or the SPORT secret
-let SPORT = Deno.env.get("SPORT") ?? "football";
+let SPORT = "football";
+resetTeam();
 const rugby = () => SPORT.startsWith("rugby");
 const sportName = () => rugby() ? SPORT.replace("-", " ") : "football";
 const KICKS: Record<string, string> = { con: "conversion", pen: "penalty goal", drop: "drop goal", pt: "penalty try" };
@@ -68,7 +70,7 @@ function facts(m: M, all: M[]) {
   if (m.venue) lines.push(`Venue: ${m.venue}`);
   if (m.comp) lines.push(`Competition: ${m.comp}`);
   const h = done.filter((x) => key(x.opp) === key(m.opp));
-  if (h.length) lines.push(hide ? `We've played ${m.opp} ${h.length} time${h.length > 1 ? "s" : ""} before.` : `Previous games against ${m.opp}: ${h.map((x) => `${x.date} ${word[res(x)!]} ${x.us}-${x.them}`).join("; ")}`);
+  if (h.length) lines.push(hide ? `We've played ${m.opp} ${h.length} time${h.length > 1 ? "s" : ""} before.` : `Previous games against ${m.opp}: ${h.map((x) => `${x.date.split("-").reverse().join("/")} ${word[res(x)!]} ${x.us}-${x.them}`).join("; ")}`);
   else lines.push(`We haven't played ${m.opp} before.`);
   const form = done.slice(-5);
   if (form.length && !hide) lines.push(`Our last ${form.length} games (oldest first): ${form.map((x) => `${word[res(x)!]} ${x.us}-${x.them} v ${x.opp}`).join("; ")}`);
@@ -132,7 +134,8 @@ const REPORT = `You write match reports for a children's grassroots football tea
 Write as the team's coaches, in warm British English, 120 to 220 words, in short paragraphs separated by blank lines. Plain text only: no headings or bullet points. Add a few fitting emojis through the report (about 4 to 6, such as ⚽ 🧤 💪 🙌 👏 💛), as parents would in a WhatsApp group.
 Tell the story of the game in order using the timeline when there is one (goals, assists, substitutions, half time). Use only the facts you are given: don't invent moments, saves, tactics, weather, quotes or details about the opponents. Only mention players by the first names given. Be positive about every child, never single anyone out for criticism, and praise effort and teamwork whatever the result. Mention the player of the match if there is one.
 If you're told not to mention scores, results or scorers, follow that strictly, even if the example reports include them: tell the story through effort, teamwork, substitutions, the keepers and the player of the match instead.
-If example reports are given, match their tone, length and style, but never copy facts from them.`;
+If example reports are given, match their tone, length and style, but never copy facts from them.
+If the coach's notes are given, build the report around them: they're the coach's own view of the game, so use what they say, in your words. Leave out anything in the notes that would break these rules: a surname, a child's age, school or other personal details, criticism of a child, or (when you're told not to mention them) scores, results and scorers.`;
 
 const SYSTEM = `You write short match previews for a children's grassroots football team's website. Parents and grandparents read them on their phones.
 Write 2 or 3 short paragraphs, about 80 to 140 words in total, in warm, upbeat British English, as the team's coaches. Separate paragraphs with a blank line. Plain text only: no headings, no bullet points, no hashtags. Add a few fitting emojis (about 3 to 5, such as ⚽ 💪 🙌 💛), as parents would in a WhatsApp group.
@@ -174,6 +177,7 @@ Deno.serve(async (req) => {
   try {
     // A team sharing this project says which schema is theirs (tools/team_schema_sql.py); otherwise it's public.
     const body = await req.json().catch(() => ({}));
+    resetTeam();
     const schema = typeof body.schema === "string" && /^[a-z][a-z0-9_]{0,40}$/.test(body.schema) ? body.schema : "public";
     // coaches only: check the caller's sign-in against that team's coaches list
     const auth = req.headers.get("Authorization") ?? "";
@@ -203,7 +207,9 @@ Deno.serve(async (req) => {
     if (kind === "report") {
       const r = reportFacts(m, all as M[]);
       system = forSport(REPORT);
-      content = `${r.examples.length ? r.examples.map((t, i) => `<example_report_${i + 1}>\n${t}\n</example_report_${i + 1}>`).join("\n\n") + "\n\n" : ""}Write the report for this game from these facts:\n\n${r.facts}`;
+      // the Quick match report sends a few words from the coach (at most 600 characters)
+      const notes = typeof body.notes === "string" ? body.notes.replace(/\s+/g, " ").trim().slice(0, 600) : "";
+      content = `${r.examples.length ? r.examples.map((t, i) => `<example_report_${i + 1}>\n${t}\n</example_report_${i + 1}>`).join("\n\n") + "\n\n" : ""}Write the report for this game from these facts:\n\n${r.facts}${notes ? `\n\n<coach_notes>\n${notes}\n</coach_notes>` : ""}`;
     }
     const client = new Anthropic({ apiKey: KEY });
     const r = await client.beta.messages.create({
