@@ -42,7 +42,7 @@ self.TEAM = {
   kits: {
     yellow: { label: "Yellow", body: "#FFD200", trim: "#2235E8", ink: "#111111", band: "#2235E8", bandInk: "#FFFFFF" },
     blue:   { label: "Blue",   body: "#2235E8", trim: "#FFD200", ink: "#FFFFFF", band: "#FFD200", bandInk: "#111111" },
-    purple: { label: "Purple", body: "#4A1D7A", trim: "#F050F8", ink: "#FFFFFF", band: "#FFD200", bandInk: "#111111", sponsor: true }
+    purple: { label: "Octopus Energy", body: "#4A1D7A", trim: "#F050F8", ink: "#FFFFFF", band: "#FFD200", bandInk: "#111111", sponsor: true }
   },
   captain: "Daisy",                              // default captain's armband in graphics
 
