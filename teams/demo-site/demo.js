@@ -5,12 +5,15 @@
 // Loaded by index.html before supabase-js, so the client picks up the fetch below. tools/package_demo.py wires it in.
 // Another demo team (the rugby ones) loads demo-season.js first: window.DEMO_DATA = {season, script, hiddenTeam, words} replaces
 // the football season below, and its own made-up database address keeps each demo's data and coach sign-in apart.
+// The club preview (/your-club/, brand.js) keeps this season but dresses it in the visitor's own club: DD.dress renames
+// Sample Town (and the players, for a boys' or mixed team) everywhere in the data, DD.dressScript does the same for the
+// live game's script, and DD.brand gives the demo bar its own buttons.
 (function(){
 const DD=window.DEMO_DATA||{},SKEY=(window.TEAM&&TEAM.storageKey)||"tt-demo";
 const URL0=(window.TEAM_CONFIG&&TEAM_CONFIG.supabaseUrl)||"https://demo.supabase.co",KEY=SKEY+"-db",FLAGS=SKEY+"-flags",TOKEN=`sb-${new URL(URL0).hostname.split(".")[0]}-auth-token`;
 // The instant trial (/try/, trial.js) is this demo with an empty season in the visitor's own team's name, kept on their phone
 // (localStorage) until they clear it, with them as the coach. DD.trial says so.
-const TRIAL=DD.trial||null,COACH=(TRIAL&&String(TRIAL.email||"").toLowerCase())||"coach@sampletown.example";
+const TRIAL=DD.trial||null,COACH=(TRIAL&&String(TRIAL.email||"").toLowerCase())||(DD.brand&&DD.brand.coach)||"coach@sampletown.example";
 const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch(e){return null}},
   set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -91,7 +94,7 @@ function season(){
     page_views:Array.from({length:28},(_,i)=>{const d=27-i,wk=new Date(day(-d)).getDay(),v=(wk===0||wk===6)?40+((i*7)%25):8+((i*5)%12);return {day:day(-d),views:v,visitors:Math.round(v*.45)}})};
 }
 // what happens next in today's game, in seconds after the visitor first opens the demo
-const SCRIPT=DD.script||[[30,{k:"goal",n:"Ava",a:"Mia"}],[75,{k:"sub",on:"Harper",off:"Ruby"}],[130,{k:"goal",n:"Mia",a:"Ella"}],[200,{k:"them"}],[260,{k:"sub",on:"Zara",off:"Isla"}]];
+const SCRIPT=(DD.dressScript||(s=>s))(DD.script||[[30,{k:"goal",n:"Ava",a:"Mia"}],[75,{k:"sub",on:"Harper",off:"Ruby"}],[130,{k:"goal",n:"Mia",a:"Ella"}],[200,{k:"them"}],[260,{k:"sub",on:"Zara",off:"Isla"}]]);
 
 let DB=db.get(KEY);
 const makeSeason=()=>DD.season?DD.season(day,flags):season();
@@ -127,6 +130,8 @@ if(!T.player_of_month){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1
   T.player_of_month=cur.length?[{month:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`,player:cur[Math.min(2,cur.length-1)].name,note:"Worked so hard for the team every game this month",updated:new Date().toISOString()}]:[];save()}
 // birthdays (day and month only): one in a couple of days so the coach reminder shows, the rest spread over the year
 if(!T.player_birthdays){T.player_birthdays=T.players.filter(p=>p.current).slice(0,8).map((p,i)=>({player:p.name,bday:day(i?i*41+9:2).slice(5)}));save()}
+// the club preview: everything above, in the visitor's own club name (once per club they type in)
+if(DD.dress&&DB.dressed!==DD.dress.key){DD.dress.apply(T);DB.dressed=DD.dress.key;save()}
 function advanceCheers(){const lv=T.matches.find(x=>x.date===day(0)&&x.live&&x.live.status==="live");if(!lv)return;const secs=(Date.now()-DB.start)/1000;DB.cdone=DB.cdone||0;
   while(DB.cdone<CHEER_SCRIPT.length&&CHEER_SCRIPT[DB.cdone][0]<=secs){T.cheers.push(Object.assign({id:++seq+5000,match_id:lv.id,at:new Date().toISOString(),hidden:false},CHEER_SCRIPT[DB.cdone][1]));DB.cdone++}save()}
 function advanceLive(){
@@ -302,6 +307,10 @@ window.DEMO={paint(){
   if(TRIAL){el.innerHTML=`<div class="in"><span><b>TRIAL</b>Your team's own site. Only you can see it, on this phone.</span>
     <span class="acts">${TRIAL.start?"":`<button class="go" data-demo="keep">Make it my real site</button>`}<button data-demo="${c?"parent":"coach"}">${c?"Parents' view":"Coach view"}</button>
     <button data-demo="reset">Start again</button></span><span class="tip">${c?WD.coachTip:WD.tip}</span></div>`;return}
+  if(DD.brand){const B=DD.brand;el.innerHTML=`<div class="in"><span><b>PREVIEW</b>${esc(B.poss)} own site, with made-up players and games. Try anything: nothing you do is saved or seen by anyone else.</span>
+    <span class="acts"><button class="go" data-demo="brand-keep">${esc(B.cta)}</button><button data-demo="${c?"parent":"coach"}">${c?"Parents' view":"Coach view"}</button>
+    <button data-demo="brand-edit">Change badge or colours</button><button data-demo="age">${flags.hidden?"Show scores":WD.ageBtn}</button><button data-demo="reset">Start again</button></span>
+    <span class="tip">${c?WD.coachTip:flags.hidden?WD.hiddenTip:WD.tip}</span></div>`;return}
   el.innerHTML=`<div class="in"><span><b>DEMO</b>A made-up team. Try anything: nothing you do is saved or seen by anyone else.</span>
     <span class="acts"><button class="go" data-demo="${c?"parent":"coach"}">${c?"Parents' view":"Try the coach view"}</button>
     <button data-demo="age">${flags.hidden?"Show scores":WD.ageBtn}</button>
@@ -320,7 +329,7 @@ function showLead(){
   el.innerHTML=`<button type="button" class="x" aria-label="Not now">×</button><h3>Want this for your team?</h3>
     <p>Leave your details and we'll be in touch to answer questions and get you set up.${window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?"":" First month free, then £5 a month. Free setup, cancel anytime."}</p>
     <input name="name" placeholder="Your name" autocomplete="name" required><input name="email" type="email" placeholder="Your email" autocomplete="email" required>
-    <input name="club" placeholder="Club and team, e.g. Sample Town U10s" required>
+    <input name="club" placeholder="Club and team, e.g. Sample Town U10s" value="${DD.brand?esc(DD.brand.name):""}" required>
     <label class="tk"><input type="checkbox" name="consent" required><span>It's fine to contact me about Touchline Tales (<a href="../privacy/" target="_blank" rel="noopener">privacy</a>).</span></label>
     <button class="send">Send</button><p class="msg" role="status" aria-live="polite"></p>`;
   document.body.appendChild(el);
@@ -331,7 +340,7 @@ function showLead(){
     if(bad.length){msg.textContent=bad.length===1&&bad[0].type==="checkbox"?"Please tick the box so we can get back to you.":"Please fill in the highlighted boxes.";return}
     const b=el.querySelector(".send");b.disabled=true;msg.textContent="Sending…";
     try{const r=await realFetch(FORM,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({
-        "Name":f.get("name").trim(),"Email":f.get("email").trim(),"Club and team":f.get("club").trim(),"Where":"While using the demo","Link used":REF,
+        "Name":f.get("name").trim(),"Email":f.get("email").trim(),"Club and team":f.get("club").trim(),"Where":DD.brand?"While using the club preview":"While using the demo","Link used":REF,
         _subject:`Touchline Tales demo: ${f.get("club").trim()}`,_replyto:f.get("email").trim(),_template:"table",_captcha:"false"})});
       const out=await r.json().catch(()=>({}));if(!r.ok||String(out.success)!=="true")throw 0;
       ls.set(LEAD,"sent");el.innerHTML=`<h3>Thanks, ${esc(f.get("name").trim().split(" ")[0])}!</h3><p>We'll be in touch soon. Carry on looking around.</p>`;setTimeout(()=>el.remove(),5000)}
@@ -345,6 +354,7 @@ function mount(){
     if(k==="coach")coachOn();if(k==="parent")coachOff();
     if(k==="age"){flags.hidden=!flags.hidden;ss.set(FLAGS,flags);ss.del(KEY);ls.del((TEAM.storageKey||"team")+".setup");location.href=location.pathname}
     if(k==="keep"&&TRIAL&&TRIAL.keep){TRIAL.keep(T);return}
+    if(k.startsWith("brand-")&&DD.brand){DD.brand.act(k.slice(6),T);return}
     if(k==="reset"&&TRIAL){if(!confirm("Clear everything you've added and start again?"))return;db.del(KEY);ls.del((TEAM.storageKey||"team")+".setup");location.href=location.pathname;return}
     if(k==="reset"){ss.del(KEY);ss.del(FLAGS);ls.del(TOKEN);ls.del((TEAM.storageKey||"team")+".setup");location.href=location.pathname}});
 }
