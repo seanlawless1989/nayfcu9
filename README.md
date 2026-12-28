@@ -87,6 +87,25 @@ Coaches can send fixes, change requests and questions from **Help and changes** 
 
 The copy leaves out Newton Aycliffe's data, logos, opponent badges, domain and the U9s Manager game. Add `--keep-badges` to include the North East opponent badges.
 
+## Sites made at sign-up (since 3 Dec 2026)
+
+A coach who types their team name and email in "Try it now" on touchlinetales.club (or "Start a new team" in the app)
+gets a real site there and then, with no one setting it up. `supabase/functions/tt-new-site` takes a spare team schema
+(`tt_team_01`, `tt_team_02`...) listed in `public.tt_sites` (touchlinetales-sites `tools/new_sites_table.sql`), puts the
+coach on its coaches list with Team setup waiting, and commits the folder `/<slug>/` to touchlinetales-sites: the shared
+files from a live team site (`SITES_SOURCE`, default `hilda-park-u9s-girls`), the team's own team.js, config.js,
+index.html and manifest, a starter badge and icons (`assets/new-team/`), and an app code in `app/codes.json`.
+
+- The spare schemas are made ahead of time from `supabase/schemas/tt_team_xx.sql` (every `tt_team_xx` replaced by the
+  real name) and each must be ticked in Project Settings > Data API > Exposed schemas. To add more, run it for the new
+  numbers, add their rows to `tt_sites` with status `spare`, and ask the owner to tick them. The owner page shows how
+  many are left.
+- `tt_team_NN` schemas are team schemas like any other: every new numbered SQL file runs on them too (spare ones included),
+  and every change to the team sites' files goes into their folders as well.
+- The function needs the secret `GITHUB_SITES_TOKEN`: a fine-grained GitHub token for touchlinetales-sites only, with
+  Contents read and write. Deploy it with verify_jwt off. Without the token (or with no spare schemas, or over the daily
+  limits) the sign-up falls back to the old on-the-phone trial (/try/).
+
 ## The public demo
 
 touchlinetales.club/demo/ is a clickable copy of the site for the made-up Sample Town Under 12s (`teams/demo-site`).

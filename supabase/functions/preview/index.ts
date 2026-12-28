@@ -190,6 +190,12 @@ Deno.serve(async (req) => {
     if (team?.sport) SPORT = String(team.sport);
     const { data: all, error } = await db.from("matches").select("id,date,opp,ha,venue,comp,ko,us,them,played,postponed,stage,squad,assists,potm,keepers,halves,live,report" + (rugby() ? ",kicks" : ""));
     if (error) throw error;
+    // team.noScorers (TEAM.noScorers on the site): the team keeps scores but never names who scored or assisted
+    if (team?.noScorers === true) (all as any[]).forEach((x) => {
+      if (x.played) x.played = Object.fromEntries(Object.keys(x.played).map((n) => [n, 0]));
+      x.assists = {}; if (x.kicks) x.kicks = {};
+      if (x.live?.events) x.live = { ...x.live, events: x.live.events.map((e: any) => e.k === "goal" ? { ...e, n: undefined, a: undefined } : e) };
+    });
     const m = (all as M[]).find((x) => x.id === match);
     if (!m) return out({ error: "not_found" }, 404);
     await loadTeam();

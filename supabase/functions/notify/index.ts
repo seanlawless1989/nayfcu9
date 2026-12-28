@@ -23,6 +23,9 @@
 //   POST {ask: {match} or {day}}  from a signed-in coach's phone: "can your child make it?" now, to the phones whose child
 //                                 hasn't answered for that game, tournament ("t:<id>") or training day. The same phones as the
 //                                 reminders below. Coaches only (checked from the sign-in), at most once an hour for each one.
+//   POST {msg: <id>}  after a family or a coach writes in Messages (supabase/52_family_messages.sql): a family's message goes
+//                     to the coaches' phones, a coach's reply to the phones signed in with that child's family code. At most
+//                     one alert each way every 5 minutes for each family, so a run of short messages makes one buzz.
 // The every-minute call also sends the reminders to answer availability: the Wednesday evening before a game or a tournament, and
 // 24 hours before training (supabase/16_availability_alerts.sql).
 // Add schema: "<schema>" to any of these for a team that shares this project in its own schema (tools/team_schema_sql.py).
@@ -424,6 +427,23 @@ async function noticeAlert(req: Request, id: string): Promise<number> {
   return subs?.length ? await send(null, alert, undefined, subs as Sub[]) : 0;
 }
 
+// a new message between a family and the coaches: -1 no such message (or more than 10 minutes old), 0 not sent (one
+// alert each way every 5 minutes for each family, or no phones). The row itself was written under the database's rules,
+// so whoever asks, it can only ever announce a real message to the people allowed to read it.
+async function msgAlert(id: number): Promise<number> {
+  const { data: m } = await db.from("family_messages").select("id,player,from_coach,body,created").eq("id", id).maybeSingle();
+  if (!m || Date.now() - Date.parse(m.created) > 10 * 60e3) return -1;
+  const { data: claimed } = await db.rpc("push_claim_note", { p_key: `msg:${m.from_coach ? "c" : "f"}:${m.player}`.slice(0, 120), p_value: String(Math.floor(Date.parse(m.created) / 300e3)) });
+  if (!claimed) return 0;
+  const text = String(m.body || "").replace(/\s+/g, " ").trim(), body = text.length > 120 ? text.slice(0, 118).replace(/\s+\S*$/, "") + "…" : text;
+  if (m.from_coach) {
+    const { data: subs, error } = await db.rpc("notice_targets", { p_player: m.player }); if (error) throw error;
+    return subs?.length ? await send(null, { title: `💬 The ${US} coaches replied`, body, url: `${SITE}?msgs`, tag: `msg-${m.player}` }, undefined, subs as Sub[]) : 0;
+  }
+  const { data: subs, error } = await db.rpc("msg_coach_targets"); if (error) throw error;
+  return subs?.length ? await send(null, { title: `💬 Message from ${m.player}'s family`, body, url: `${SITE}?msgs=${encodeURIComponent(m.player)}`, tag: `msg-${m.player}` }, undefined, subs as Sub[]) : 0;
+}
+
 // a coach added a team event to the diary: -3 not a coach, -1 no such event (or it's over), 0 already sent this version
 async function eventAlert(req: Request, id: string): Promise<number> {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -555,6 +575,8 @@ async function handle(req: Request) {
     let askedAt: string | undefined;
     if (typeof body.event === "string") {
       out.event = await eventAlert(req, body.event);
+    } else if (typeof body.msg === "number" && Number.isSafeInteger(body.msg)) {
+      out.msg = await msgAlert(body.msg);
     } else if (typeof body.notice === "string") {
       out.notice = await noticeAlert(req, body.notice);
     } else if (typeof body.ask === "object" && body.ask) {

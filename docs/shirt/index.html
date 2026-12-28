@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Win a signed Darlington shirt | Newton Aycliffe Youth U9 Girls</title>
+<meta name="description" content="Pick a name for £2 to win a signed Darlington shirt. Raising funds for Newton Aycliffe Youth U9 Girls.">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0b1a33;--card:#12294d;--ink:#eef5ff;--mute:#9db4d6;--ice:#7cc4ff;--gold:#f5b800;--line:#244575;--bad:#ff7a7a}
+@media (prefers-color-scheme:light){:root{--bg:#eaf3ff;--card:#fff;--ink:#0b1a33;--mute:#4b6285;--ice:#1c6fd1;--gold:#b88400;--line:#c5d8f2;--bad:#c0392b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body::before{content:"";display:block;height:10px;background:repeating-linear-gradient(45deg,#d62839 0 12px,#fff 12px 24px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:22px 16px 8px;text-align:center;max-width:720px;margin:0 auto}
+.logo{width:150px;margin:6px auto 0;background:#fff;border-radius:50%/45%;padding:10px 14px;box-shadow:0 0 0 3px var(--gold),0 4px 14px rgba(0,0,0,.35)}
+.logo img{display:block;width:100%;height:auto}
+.fund{display:inline-block;margin:12px 0 10px;padding:5px 14px;border-radius:20px;background:#c0283a;color:#fff;font-weight:700;font-size:.9rem}
+h1{margin:0 0 4px;font-size:1.55rem;line-height:1.15}
+h1 span{color:var(--gold)}
+h1::before{content:"\2744  ";color:var(--ice)}
+h1::after{content:"  \2744";color:var(--ice)}
+.sub{margin:0;color:var(--mute)}
+.prize{margin:16px auto 0;max-width:300px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px;box-shadow:0 0 0 3px var(--gold)}
+.prize img{display:block;width:100%;height:auto;border-radius:8px}
+.prize figcaption{margin-top:8px;font-weight:700;font-size:.95rem}
+.dog{display:flex;align-items:center;gap:12px;max-width:420px;margin:14px auto 0;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left}
+.dog img{flex:none;width:84px;height:84px;object-fit:cover;object-position:0 0;border-radius:50%;box-shadow:0 0 0 3px var(--gold)}
+.dog p{margin:0;font-weight:600}
+.stats{display:flex;gap:8px;max-width:720px;margin:14px auto 0;padding:0 16px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:1.35rem;color:var(--ice)}
+.stat small{color:var(--mute)}
+.bar{max-width:720px;margin:10px auto 0;padding:0 16px}
+.bar div{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ice),var(--gold));transition:width .4s}
+.tools{max-width:720px;margin:14px auto 0;padding:0 16px;display:flex;gap:8px}
+.tools input{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+#status{max-width:720px;margin:8px auto 0;padding:0 16px;color:var(--mute);font-size:.9rem;min-height:1.2em}
+#grid{max-width:720px;margin:6px auto 0;padding:8px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.sq{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 4px;font:inherit;font-weight:600;cursor:pointer;text-align:center;min-height:46px;overflow-wrap:anywhere}
+.sq:hover{border-color:var(--ice)}
+.sq.sel{background:var(--ice);color:#06142b;border-color:var(--ice)}
+.sq.taken,.sq.held{background:transparent;color:var(--mute);cursor:default;font-weight:400}
+.sq.taken{text-decoration:line-through;opacity:.6}
+.sq.held{border-style:dashed}
+.sq small{display:block;text-decoration:none;font-size:.7rem;color:var(--mute)}
+.org .sq.taken,.org .sq.held{cursor:pointer;opacity:.95}
+.hide{display:none!important}
+.btn{background:var(--ice);color:#06142b;border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--ice);border:1px solid var(--line)}
+.btn.warn{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.foot{max-width:720px;margin:10px auto 100px;padding:0 16px;color:var(--mute);font-size:.85rem}
+.foot p{margin:6px 0}
+.link{color:var(--ice);background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px 16px 24px;max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 8px;font-size:1.2rem}
+.sheet ol{padding-left:20px;margin:8px 0}
+.sheet input[type=text],.sheet input[type=password]{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:4px 0 10px}
+.sheet label{display:block;font-size:.85rem;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.msg{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap}
+.note{color:var(--mute);font-size:.85rem}
+.err{color:var(--bad);font-size:.9rem;min-height:1.2em}
+.selbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;padding:12px 16px;background:var(--card);border-top:1px solid var(--line);z-index:8}
+#selt{flex:1;font-weight:700}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.snow span{position:absolute;top:-24px;color:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(105vh) rotate(180deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="logo.png" alt="Newton Aycliffe Youth Football Club badge"></div>
+  <p class="fund">Raising funds for Newton Aycliffe Youth U9 Girls</p>
+  <h1>Win a <span>signed Darlington shirt</span></h1>
+  <p class="sub">Pick a name. £2 a square. 100 squares. One name is hidden under the scratch panel: if it's yours, the shirt is yours.</p>
+  <figure class="prize"><img src="prize-shirt.jpg" alt="The prize: a black and white striped Darlington shirt signed by the squad" width="720" height="862"><figcaption>The prize: a Darlington shirt signed by the squad</figcaption></figure>
+  <div class="dog"><img src="frosty-dog.jpg" alt="Frosty's dog, a shaggy blue-white dog wearing a holly collar" width="84" height="84"><p>Can you guess Frosty's dog's name? It's hiding under the scratch panel.</p></div>
+</header>
+<div class="stats">
+  <div class="stat"><b id="left">–</b><small>squares left</small></div>
+  <div class="stat"><b id="sold">–</b><small>paid for</small></div>
+  <div class="stat"><b id="raised">–</b><small>raised</small></div>
+</div>
+<div class="bar"><div><i id="fill"></i></div></div>
+<div class="tools"><input id="q" type="search" placeholder="Search names" aria-label="Search names"><button class="btn ghost" id="avail">Free only</button></div>
+<div id="status">Loading the board…</div>
+<main id="grid"></main>
+<div class="foot">
+  <p>Squares show the name each person gave when they claimed them. A reserved square is held for 48 hours while payment is confirmed. The hidden name is revealed live once all 100 squares are sold.</p>
+  <p><button class="link" id="orgBtn">Organiser</button></p>
+</div>
+<div id="selbar" class="selbar hide"><span id="selt"></span><button class="btn" id="selgo">Claim</button><button class="btn ghost" id="selclr">Clear</button></div>
+<div id="ov" class="ov hide" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<script src="../config.js"></script>
+<script>
+(function(){
+var NAMES=["Alpine","Coldsnap","Flake","Froston","Glissen","Icetide","Mistwyn","Rimehart","Snickle","Tundrane",
+"Arcticus","Crispin","Flarrow","Frostwick","Glorie","Icetron","Nevar","Rimeon","Sniver","Vinter",
+"Avalanche","Crystallis","Flurry","Frostwyn","Glühen","Igloon","Nevis","Rimeshade","Snowdrift","Vrim",
+"Bale","Daggerwin","Frigian","Frozar","Hailard","Isen","Nival","Rivo","Snowel","Whitelyn",
+"Beryl","Dazzle","Frisk","Frysta","Hiberno","Isolde","Nixor","Sleeton","Snowick","Winric",
+"Blizzard","Dewdrop","Frostbite","Galeon","Hoarfinn","Jarlfrost","Northen","Slibber","Snowlan","Winrow",
+"Borealis","Drift","Frostborn","Gelid","Hoarly","Krystan","Oriel","Slinter","Snowloft","Winspur",
+"Briskin","Drizzle","Frostel","Glacier","Iceloom","Lumi","Oros","Slushby","Snowmere","Wintershade",
+"Chiller","Eira","Frostley","Glindar","Icelyn","Lumiere","Permafrost","Snarlfrost","Snowwick","Wispin",
+"Chione","Eiskalt","Frostmoor","Glint","Icerik","Mistral","Polaric","Snevin","Tinselwin","Yulefinn"];
+var PRICE=2, PAY="https://monzo.me/payment-link/si6cwpifqaz5ij5t6zua2linzmlkddy";
+var CFG=window.NAYFC_CONFIG||{}, API=(CFG.supabaseUrl||"")+"/rest/v1/rpc/";
+var $=function(id){return document.getElementById(id)};
+var rows={}, sel={}, org=false, pin="", onlyFree=false, loaded=false, busy=false;
+
+function rpc(fn,args){
+  return fetch(API+fn,{method:"POST",headers:{"apikey":CFG.supabaseAnonKey,"Authorization":"Bearer "+CFG.supabaseAnonKey,"Content-Type":"application/json"},body:JSON.stringify(args||{})})
+    .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()});
+}
+function load(){
+  var p=org?rpc("shirt_admin_list",{p_pin:pin}).then(function(r){
+      if(r.error){org=false;pin="";try{localStorage.removeItem("shirtpin")}catch(e){}$("orgBtn").textContent="Organiser";throw new Error("auth")}
+      var now=Date.now();return r.rows.filter(function(x){return x.state==="paid"||new Date(x.held_until).getTime()>now})
+    }):rpc("shirt_board");
+  return p.then(function(list){
+    var m={};list.forEach(function(x){m[x.idx]=x});rows=m;loaded=true;render();
+  }).catch(function(){ if(!loaded)$("status").textContent="Couldn't load the board. Please refresh the page."; });
+}
+
+function render(){
+  var q=$("q").value.trim().toLowerCase(), g=$("grid"), paid=0, taken=0;
+  g.className=org?"org":""; g.innerHTML="";
+  Object.keys(sel).forEach(function(k){if(rows[k])delete sel[k]});
+  NAMES.forEach(function(n,i){
+    var t=rows[i]; if(t){taken++; if(t.state==="paid")paid++}
+    if(q && n.toLowerCase().indexOf(q)<0) return;
+    if(onlyFree && t) return;
+    var b=document.createElement("button");
+    b.className="sq"+(t?(t.state==="paid"?" taken":" held"):"")+(!t&&sel[i]?" sel":"");
+    b.textContent=n;
+    if(t){var s=document.createElement("small");s.textContent=t.state==="paid"?t.name:t.name+(org?" (unpaid)":" · reserved");b.appendChild(s)}
+    b.onclick=function(){
+      if(org) return orgSheet(i);
+      if(t) return;
+      if(sel[i]) delete sel[i]; else sel[i]=1;
+      render();
+    };
+    g.appendChild(b);
+  });
+  var c=Object.keys(sel).length;
+  $("selbar").classList.toggle("hide",!c||org);
+  $("selt").textContent=c+(c>1?" squares":" square")+" · £"+(c*PRICE);
+  $("left").textContent=loaded?100-taken:"–";
+  $("sold").textContent=loaded?paid:"–";
+  $("raised").textContent=loaded?"£"+(paid*PRICE):"–";
+  $("fill").style.width=taken+"%";
+  if(loaded&&!org) $("status").textContent=taken>=100?"All squares are taken. Reveal time!":"Tap one or more free names, then claim them.";
+  if(loaded&&org){var u=taken-paid;$("status").textContent="Organiser mode: tap any square to mark it paid or free it. "+u+" reserved, waiting for payment."}
+}
+
+function show(html){$("sheet").innerHTML=html;$("ov").classList.remove("hide")}
+function hideSheet(){$("ov").classList.add("hide")}
+$("ov").addEventListener("click",function(e){if(e.target===$("ov"))hideSheet()});
+
+function names(list){return list.map(function(i){return NAMES[i]}).join(", ")}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+function claimSheet(){
+  var list=Object.keys(sel).map(Number); if(!list.length)return;
+  show('<h2>Claim '+list.length+(list.length>1?' squares':' square')+'</h2><p><b>'+esc(names(list))+'</b><br>Total: <b>£'+(list.length*PRICE)+'</b></p>'+
+    '<label for="nm">Your first name (shown on the board once paid)</label><input type="text" id="nm" maxlength="30" autocomplete="given-name">'+
+    '<div class="err" id="er"></div><div class="row"><button class="btn" id="go">Reserve for 48 hours</button><button class="btn ghost" id="cl">Close</button></div>'+
+    '<p class="note">Reserving holds your squares so nobody else can take them while you pay.</p>');
+  $("cl").onclick=hideSheet;
+  $("go").onclick=function(){
+    var nm=$("nm").value.trim(); if(!nm){$("er").textContent="Please add your first name.";return}
+    if(busy)return; busy=true; this.disabled=true;
+    rpc("shirt_reserve",{p_idx:list,p_name:nm}).then(function(r){
+      busy=false;
+      if(r.ok){sel={};load();paySheet(list,nm);return}
+      var e=r.error;
+      if(e==="taken"){$("er").textContent="Sorry, someone just took "+names(r.idx||[])+". Please pick another.";list.forEach(function(i){if((r.idx||[]).indexOf(i)>=0)delete sel[i]});load();$("go").disabled=false}
+      else if(e==="limit"){$("er").textContent="You can hold up to 10 unpaid squares at a time. Pay for these first, then reserve more.";$("go").disabled=false}
+      else{$("er").textContent="That didn't work. Please try again.";$("go").disabled=false}
+    }).catch(function(){busy=false;$("er").textContent="Couldn't reach the board. Please try again.";$("go").disabled=false});
+  };
+}
+
+function paySheet(list,nm){
+  var total=list.length*PRICE;
+  show('<h2>Reserved for 48 hours</h2><p><b>'+esc(names(list))+'</b> (£'+total+')</p>'+
+    '<ol><li>Pay <b>£'+total+'</b> and put <b>'+esc(nm)+'</b> in the reference.<div class="row"><a class="btn" href="'+PAY+'" target="_blank" rel="noopener">Open payment link</a></div></li>'+
+    '<li>That\'s it! Once your payment lands, your squares turn solid on the board.</li></ol>'+
+    '<div class="row"><button class="btn ghost" id="cl">Close</button></div>');
+  $("cl").onclick=hideSheet;
+}
+
+function orgSheet(i){
+  var t=rows[i]||{};
+  show('<h2>'+esc(NAMES[i])+'</h2><label for="by">Name on the board (first name)</label><input type="text" id="by" maxlength="30" value="'+esc(t.name||"")+'">'+
+    '<div class="err" id="er"></div><div class="row"><button class="btn" id="pd">Mark paid</button>'+(t.state?'<button class="btn warn" id="fr">Free up</button>':'')+'<button class="btn ghost" id="cl">Close</button></div>'+
+    (t.state==="held"?'<p class="note">Currently reserved, waiting for payment.</p>':''));
+  $("cl").onclick=hideSheet;
+  function act(a){rpc("shirt_admin_set",{p_pin:pin,p_idx:i,p_name:$("by").value.trim(),p_action:a}).then(function(r){if(r.ok){hideSheet();load()}else $("er").textContent="That didn't save."}).catch(function(){$("er").textContent="That didn't save."})}
+  $("pd").onclick=function(){act("paid")};
+  if($("fr"))$("fr").onclick=function(){act("free")};
+}
+
+function orgLogin(){
+  show('<h2>Organiser</h2><label for="pw">Passcode</label><input type="password" id="pw" autocomplete="current-password"><div class="err" id="er"></div>'+
+    '<div class="row"><button class="btn" id="go">Sign in</button><button class="btn ghost" id="cl">Close</button></div>');
+  $("cl").onclick=hideSheet;
+  $("go").onclick=function(){
+    var p=$("pw").value;
+    rpc("shirt_admin_list",{p_pin:p}).then(function(r){
+      if(r.error){$("er").textContent="That passcode isn't right.";return}
+      pin=p;org=true;try{localStorage.setItem("shirtpin",p)}catch(e){}
+      $("orgBtn").textContent="Exit organiser mode";hideSheet();load();
+    }).catch(function(){$("er").textContent="Couldn't reach the board."});
+  };
+}
+
+$("q").addEventListener("input",render);
+$("selgo").onclick=claimSheet;
+$("selclr").onclick=function(){sel={};render()};
+$("avail").onclick=function(){onlyFree=!onlyFree;this.textContent=onlyFree?"Show all":"Free only";render()};
+$("orgBtn").onclick=function(){
+  if(org){org=false;pin="";try{localStorage.removeItem("shirtpin")}catch(e){}this.textContent="Organiser";load();return}
+  orgLogin();
+};
+
+var snow=document.createElement("div");snow.className="snow";snow.setAttribute("aria-hidden","true");
+for(var k=0;k<26;k++){var f=document.createElement("span");f.textContent="❄";f.style.left=(Math.random()*100)+"%";f.style.fontSize=(10+Math.random()*14)+"px";f.style.animationDuration=(9+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*18)+"s";snow.appendChild(f)}
+document.body.appendChild(snow);
+
+render();
+try{var sp=localStorage.getItem("shirtpin");if(sp){pin=sp;org=true;$("orgBtn").textContent="Exit organiser mode"}}catch(e){}
+load();
+setInterval(function(){if(!document.hidden&&$("ov").classList.contains("hide"))load()},20000);
+})();
+</script>
+</body>
+</html>

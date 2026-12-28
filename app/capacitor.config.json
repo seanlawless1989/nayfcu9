@@ -5,7 +5,7 @@
   "server": {
     "url": "https://touchlinetales.club/app/",
     "errorPath": "offline.html",
-    "allowNavigation": []
+    "allowNavigation": ["touchlinetales.club", "www.touchlinetales.club"]
   },
   "ios": {
     "contentInset": "never",

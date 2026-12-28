@@ -53,7 +53,7 @@ jobs:
         env:
           TT_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.TT_UPLOAD_KEYSTORE_PASSWORD }}
           TT_UPLOAD_KEY_ALIAS: ${{ secrets.TT_UPLOAD_KEY_ALIAS }}
-          TT_UPLOAD_KEY_PASSWORD: ${{ secrets.TT_UPLOAD_KEY_PASSWORD }}
+          TT_UPLOAD_KEY_PASSWORD: ${{ secrets.TT_UPLOAD_KEY_PASSWORD || secrets.TT_UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           sed -i "s/versionCode [0-9]*/versionCode ${{ inputs.version_code || '1' }}/; s/versionName \"[^\"]*\"/versionName \"${{ inputs.version_name || '1.0.0' }}\"/" app/build.gradle
           chmod +x gradlew

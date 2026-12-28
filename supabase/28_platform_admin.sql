@@ -84,6 +84,16 @@ begin
                     from generate_series($1 - 29, $1, interval ''1 day'') d left join %I.page_views p on p.day = d::date), ''[]''::jsonb))
         from %I.page_views', s, s) into v using today;
       j := j || v;
+      -- the app's share of those visits (49_app_usage.sql)
+      if exists (select 1 from information_schema.columns where table_schema = s and table_name = 'page_views' and column_name = 'app_views') then
+        execute format('select jsonb_build_object(
+            ''app_views_today'', coalesce(sum(app_views) filter (where day = $1), 0),
+            ''app_views7'', coalesce(sum(app_views) filter (where day > $1 - 7), 0),
+            ''app_visitors7'', coalesce(sum(app_visitors) filter (where day > $1 - 7), 0),
+            ''app_views30'', coalesce(sum(app_views) filter (where day > $1 - 30), 0),
+            ''app_visitors30'', coalesce(sum(app_visitors) filter (where day > $1 - 30), 0)) from %I.page_views', s) into v using today;
+        j := j || v;
+      end if;
     end if;
 
     -- games: logged = a score or who played was saved; reports written
@@ -117,6 +127,7 @@ begin
     -- match alerts: phones signed up, and those an alert reached in the last 30 days
     if to_regclass(format('%I.push_subs', s)) is not null then
       execute format('select jsonb_build_object(''alert_phones'', count(*), ''alert_ok30'', count(*) filter (where last_ok > now() - interval ''30 days''),
+                      ''alert_app'', count(*) filter (where endpoint like ''app:fcm:%%''),
                       ''alert_last_new'', max(created)) from %I.push_subs', s) into v;
       j := j || v;
     end if;
