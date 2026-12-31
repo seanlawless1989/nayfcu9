@@ -61,7 +61,7 @@ function season(day,flags){
     M({id:id(day(14),"Northfield"),date:day(14),opp:"Northfield",ha:"H",venue:HOME,comp:"County Cup",ko:"10:30"}),
     M({id:id(day(21),"Meadow Park"),date:day(21),opp:"Meadow Park",ha:"A",venue:"Meadow Park Playing Fields",comp:"League",ko:"10:30"}),
     M({id:id(day(28),"Oakwood"),date:day(28),opp:"Oakwood",ha:"H",venue:HOME,comp:"League",ko:"10:30"}));
-  const next=matches.find(m=>m.date===day(7)).id,st={[BENCH[2]]:"maybe",[out]:"no",Leo:"maybe"};
+  const next=matches.find(m=>m.date===day(7)).id,st={[BENCH[2]]:"no",[out]:"no",Leo:"no"};
   const back=((new Date().getDay()+3)%7)||7,thu=[0,1,2,3].map(i=>day(-back-7*i));   // the last four Thursday sessions
   const tries=g.events.filter(e=>e.k==="goal"&&e.t==="try");
   return {players,matches,tournaments:[],

@@ -476,28 +476,28 @@ async function askAlert(req: Request, a: { match?: unknown; day?: unknown }): Pr
     const { data: ev } = await db.from("team_events").select("id,title,date,start,rsvp").eq("id", a.match.slice(2)).maybeSingle();
     if (!ev || !ev.rsvp || ev.date < today) return { ask: -1 };
     ref = a.match;
-    const body = `The coaches are asking: ${ev.title}, ${dayName(ev.date)}${ev.start ? `, ${clock(ev.start)}` : ""}. Tap to answer yes, maybe or no.`;
+    const body = `The coaches are asking: ${ev.title}, ${dayName(ev.date)}${ev.start ? `, ${clock(ev.start)}` : ""}. Tap to answer yes or no.`;
     p = { p_match: ref, p_day: null };
     make = (kids) => ({ title: `🎉 Is ${who(kids)} coming to the ${ev.title.replace(/^the /i, "")}?`, body, url: `${SITE}?event=${encodeURIComponent(ev.id)}`, tag: `avr-${ref}` });
   } else if (typeof a.match === "string" && a.match.startsWith("t:")) {
     const { data: t } = await db.from("tournaments").select("id,name,date").eq("id", a.match.slice(2)).maybeSingle();
     if (!t || (t.date && t.date < today)) return { ask: -1 };
     const nm = (t.name || "tournament").replace(/^the /i, ""); ref = a.match;
-    const body = `The coaches are asking: ${US} at the ${nm}${t.date ? `, ${dayName(t.date)}` : ""}. Tap to answer yes, maybe or no.`;
+    const body = `The coaches are asking: ${US} at the ${nm}${t.date ? `, ${dayName(t.date)}` : ""}. Tap to answer yes or no.`;
     p = { p_match: ref, p_day: null };
     make = (kids) => ({ title: `🏆 Can ${who(kids)} make the ${nm}?`, body, url: `${SITE}?avail=${encodeURIComponent(ref)}`, tag: `avr-${ref}` });
   } else if (typeof a.match === "string") {
     const { data: m } = await db.from("matches").select("id,date,opp,ko,ha,us,postponed").eq("id", a.match).maybeSingle();
     if (!m || m.postponed || m.us != null || m.date < today) return { ask: -1 };
     ref = m.id;
-    const body = `The coaches are asking: ${US} ${m.ha === "A" ? "at" : "v"} ${m.opp || "TBC"}, ${dayName(m.date)}${/\d[:.]\d\d/.test(m.ko || "") ? `, ${m.ko.trim()} KO` : ""}. Tap to answer yes, maybe or no.`;
+    const body = `The coaches are asking: ${US} ${m.ha === "A" ? "at" : "v"} ${m.opp || "TBC"}, ${dayName(m.date)}${/\d[:.]\d\d/.test(m.ko || "") ? `, ${m.ko.trim()} KO` : ""}. Tap to answer yes or no.`;
     p = { p_match: ref, p_day: null };
     make = (kids) => ({ title: `🗓️ Can ${who(kids)} make the game on ${dayName(m.date)}?`, body, url: `${SITE}?avail=${encodeURIComponent(ref)}`, tag: `avr-${ref}` });
   } else if (typeof a.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.day) && a.day >= today) {
     const { data: tr } = await db.from("training").select("day,start,finish,venue,until,off").eq("id", 1).maybeSingle();
     const t = tr as Training | null; if (!t) return { ask: -1 };
     ref = a.day; const date = a.day;
-    const body = `The coaches are asking: training ${dayName(date)}, ${clock(t.start)} to ${clock(t.finish)}${t.venue ? `, ${t.venue.split(",")[0]}` : ""}. Tap to answer yes, maybe or no.`;
+    const body = `The coaches are asking: training ${dayName(date)}, ${clock(t.start)} to ${clock(t.finish)}${t.venue ? `, ${t.venue.split(",")[0]}` : ""}. Tap to answer yes or no.`;
     p = { p_match: null, p_day: date };
     make = (kids) => ({ title: `🏃 Training ${dayName(date)}: can ${who(kids)} come?`, body, url: `${SITE}?tavail=${date}`, tag: `trr-${date}` });
   } else return { ask: -1 };
@@ -523,7 +523,7 @@ async function availReminders(now: number) {
     for (const m of (data ?? []) as Match[]) {
       if (m.comp === "Tournament" || m.postponed || m.us != null || m.stage === "placeholder") continue;
       const day = new Date(m.date + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
-      const body = `${US} ${m.ha === "A" ? "at" : "v"} ${m.opp || "TBC"}, ${dayName(m.date)}${/\d[:.]\d\d/.test(m.ko || "") ? `, ${m.ko.trim()} KO` : ""}. Tap to answer yes, maybe or no.`;
+      const body = `${US} ${m.ha === "A" ? "at" : "v"} ${m.opp || "TBC"}, ${dayName(m.date)}${/\d[:.]\d\d/.test(m.ko || "") ? `, ${m.ko.trim()} KO` : ""}. Tap to answer yes or no.`;
       sent += await remindAnswer(`avr:${m.id}`, { p_match: m.id, p_day: null }, (kids) =>
         ({ title: `🗓️ Can ${kids.length ? names(kids) : "your child"} make ${day}'s game?`, body, url: `${SITE}?avail=${encodeURIComponent(m.id)}`, tag: `avr-${m.id}` }));
     }
@@ -532,7 +532,7 @@ async function availReminders(now: number) {
       .gte("date", londonDate(now + 864e5)).lte("date", londonDate(now + 7 * 864e5));
     for (const t of (ts ?? []) as Tournament[]) {
       const key = `t:${t.id}`, nm = (t.name || "tournament").replace(/^the /i, "");
-      const body = `${US} at the ${nm}, ${dayName(t.date)}. Tap to answer yes, maybe or no.`;
+      const body = `${US} at the ${nm}, ${dayName(t.date)}. Tap to answer yes or no.`;
       sent += await remindAnswer(`avr:${key}`, { p_match: key, p_day: null }, (kids) =>
         ({ title: `🏆 Can ${kids.length ? names(kids) : "your child"} make the ${nm}?`, body, url: `${SITE}?avail=${encodeURIComponent(key)}`, tag: `avr-${key}` }));
     }
@@ -545,7 +545,7 @@ async function availReminders(now: number) {
     if (wd !== t.day || (t.off ?? []).includes(date) || (t.until && date > t.until)) continue;
     const start = kickOff(date, t.start); if (start == null) continue;
     const ahead = (start - now) / 36e5; if (ahead > 24 || ahead < 22) continue;
-    const body = `${wd} ${clock(t.start)} to ${clock(t.finish)}, ${t.venue.split(",")[0]}. Tap to answer yes, maybe or no.`;
+    const body = `${wd} ${clock(t.start)} to ${clock(t.finish)}, ${t.venue.split(",")[0]}. Tap to answer yes or no.`;
     sent += await remindAnswer(`trr:${date}`, { p_match: null, p_day: date }, (kids) =>
       ({ title: `🏃 Training tomorrow: can ${kids.length ? names(kids) : "your child"} come?`, body, url: `${SITE}?tavail=${date}`, tag: `trr-${date}` }));
   }
