@@ -267,12 +267,12 @@ function heroHtml(){const live=liveNow().find(m=>m.live.status!=="ft");const nm=
     ${live?"":heroAv(avKey(m))}<div class="btns">${live?`<button class="btn gold" data-tl="${esc(m.id)}">Follow live</button>`:hasPreview(m)?`<button class="btn gold" data-md="${esc(m.id)}">📰 Read preview</button>`:""}${days<=1||live?`<button class="btn gold" data-mday="${esc(m.id)}">📣 Matchday</button>`:""}<button class="btn ghost" data-view="alerts">🔔 Match alerts</button></div></section>`}
 
 // ---------- matchday-first home + bottom tabs (12 Dec 2026) ----------
-// The next game's Yes/Maybe/No sits in the home hero: a parent answers for their own children there and then; a coach
+// The next game's Yes/No sits in the home hero: a parent answers for their own children there and then; a coach
 // sees how many have answered plus their own answer. "This week" lists every game, tournament, training and event in
 // the next 7 days with the family's answer. On phones the top tab strip becomes 5 app-style tabs at the bottom.
 function heroAv(id){const k=` data-mid="${esc(id)}"`;
   if(canWrite){const a=AV[id]||{},c={yes:0,maybe:0,no:0};Object.values(a).forEach(v=>{if(c[v]!=null)c[v]++});const w=String(id).startsWith("t:")?0:avWaiting(id).length;
-    return `<div class="hav"><div class="hav-c">Availability: ✅ ${c.yes} ❔ ${c.maybe} ❌ ${c.no}${w?` ⏳ ${w} to answer`:""} <button class="mini" data-avset="${esc(id)}">See answers</button></div>${cavBox(id)}</div>`}
+    return `<div class="hav"><div class="hav-c">Availability: ✅ ${c.yes} ❌ ${c.no}${w?` ⏳ ${w} to answer`:""} <button class="mini" data-avset="${esc(id)}">See answers</button></div>${cavBox(id)}</div>`}
   const all=myKids(),kids=all.filter(gameName);
   if(!all.length)return PL_ON?`<div class="hav"><button class="btn ghost" data-avset="${esc(id)}">Can your ${esc(PRN.kid)} make it?</button></div>`:"";
   return kids.length?`<div class="hav trav">${kids.map(n=>avRow(n,(AV_MINE[id]||{})[n],"av",false,k,`Can ${esc(n)} make it?`)).join("")}</div>`:""}
@@ -978,7 +978,7 @@ async function loadCav(){if(!sb||!canWrite){CAV={};CAV_ON=false;return}try{
   (data||[]).forEach(r=>{(CAV[r.item]=CAV[r.item]||{})[r.email]=r.status});
   const t=await sb.rpc("coach_team");CTEAM=t.error?[]:(t.data||[])}catch(e){CAV_ON=false}}
 function coachName(em){const c=CTEAM.find(x=>x.email===em);if(c&&c.name)return c.name;const l=String(em||"").split("@")[0].replace(/[._\d]+/g," ").trim().split(" ")[0]||em;return l.charAt(0).toUpperCase()+l.slice(1)}
-// coach-only box: your own Yes/Maybe/No, then who else is coming
+// coach-only box: your own Yes/No, then who else is coming
 // a login can say they're an admin (runs the site, doesn't come to games): no own answer and not chased (37_coach_roles.sql)
 const myCoachRow=()=>CTEAM.find(x=>x.email===myCoachEmail())||{},isCavAdmin=()=>myCoachRow().role==="admin";
 // one person can sign in with two emails (e.g. a work and a personal one): logins that show the same name count as one
@@ -989,7 +989,7 @@ function cavBox(item){if(!canWrite||!CAV_ON||!item)return "";const a=CAV[item]||
   const wait=CTEAM.filter(c=>c.role!=="admin").map(c=>c.email).filter(e=>{const n=cavKey(e);if(a[e]||seen.has(n))return false;seen.add(n);return true}).map(coachName);
   const line=[g.yes.length?`✅ ${g.yes.map(esc).join(", ")}`:"",g.maybe.length?`❔ ${g.maybe.map(esc).join(", ")}`:"",g.no.length?`❌ ${g.no.map(esc).join(", ")}`:"",wait.length?`⏳ ${wait.map(esc).join(", ")}`:""].filter(Boolean).join(" · ");
   if(isCavAdmin())return others.length||wait.length?`<div class="cav edit-only"><div class="hint cavline">Coaches: ${line}</div></div>`:"";
-  return `<div class="cav edit-only"><div class="row"><span>🧢 You</span><div class="seg" role="group" aria-label="Can you make it?"><button data-cav="yes" ${k} aria-pressed="${mine==="yes"}">Yes</button><button data-cav="maybe" ${k} aria-pressed="${mine==="maybe"}">Maybe</button><button data-cav="no" ${k} aria-pressed="${mine==="no"}">No</button>${own?`<button data-cavclr="1" ${k} aria-label="Clear your answer" title="Clear your answer">✕</button>`:""}</div></div>${others.length||wait.length?`<div class="hint cavline">Coaches: ${line}</div>`:""}</div>`}
+  return `<div class="cav edit-only"><div class="row"><span>🧢 You</span><div class="seg" role="group" aria-label="Can you make it?"><button data-cav="yes" ${k} aria-pressed="${mine==="yes"}">Yes</button><button data-cav="no" ${k} aria-pressed="${mine==="no"}">No</button>${own?`<button data-cavclr="1" ${k} aria-label="Clear your answer" title="Clear your answer">✕</button>`:""}</div></div>${others.length||wait.length?`<div class="hint cavline">Coaches: ${line}</div>`:""}</div>`}
 let cavNameEdit=false;
 function coachNamePick(){if(!canWrite||!CAV_ON||compFilter)return "";const c=CTEAM.find(x=>x.email===myCoachEmail()),hasRole=CTEAM.length&&"role" in (CTEAM[0]||{}),role=(c&&c.role)||"";
   const rb=(v,t)=>`<button data-cavrole="${v}" aria-pressed="${role===v}">${t}</button>`;
@@ -1002,7 +1002,7 @@ function coachNamePick(){if(!canWrite||!CAV_ON||compFilter)return "";const c=CTE
 // AVBY / TAVBY mark the answers a coach set, so the coaches can tell them apart from the parents' own.
 let AVBY={},TAVBY={};
 // one player's row on the answer page: coaches see who set it and can clear it
-function avRow(n,v,attr,by,x="",label=""){const k=`data-n="${esc(n)}"${x}`;return `<div class="row"><span>${label||esc(n)}${canWrite&&v?`${label?"<br>":" "}<span class="hint avby">${by?"set by coach":"parent said"}</span>`:""}</span><div class="seg" role="group" aria-label="${esc(n)}"><button data-${attr}="yes" ${k} aria-pressed="${v==="yes"}">Yes</button><button data-${attr}="maybe" ${k} aria-pressed="${v==="maybe"}">Maybe</button><button data-${attr}="no" ${k} aria-pressed="${v==="no"}">No</button>${canWrite&&v?`<button data-${attr}clr="1" ${k} aria-label="Clear ${esc(n)}'s answer" title="Clear the answer">✕</button>`:""}</div></div>`}
+function avRow(n,v,attr,by,x="",label=""){const k=`data-n="${esc(n)}"${x}`;return `<div class="row"><span>${label||esc(n)}${canWrite&&v?`${label?"<br>":" "}<span class="hint avby">${by?"set by coach":"parent said"}</span>`:""}</span><div class="seg" role="group" aria-label="${esc(n)}"><button data-${attr}="yes" ${k} aria-pressed="${v==="yes"}">Yes</button><button data-${attr}="no" ${k} aria-pressed="${v==="no"}">No</button>${canWrite&&v?`<button data-${attr}clr="1" ${k} aria-label="Clear ${esc(n)}'s answer" title="Clear the answer">✕</button>`:""}</div></div>`}
 // ---------- every upcoming game (and training) on one page, for one player at a time (?avail=all) ----------
 // A parent answers for all the coming games in one go instead of one link per game; a coach picks any player, e.g.
 // "Leo's away for the next three weekends".
@@ -1012,7 +1012,7 @@ const avAllGames=()=>sortMatches(matches.filter(m=>!m.practice&&!m.postponed&&!m
 // tournaments still to come get one row each, in date order with the games
 const avAllItems=()=>[...avAllGames(),...tournaments.filter(t=>t.date&&tAvOpen(t)).map(t=>avTarget("t:"+t.id))].sort((a,b)=>(a.date||"").localeCompare(b.date||""));
 let avAllCur=null;
-// "Yes to every game": fills in every game on the list that has no answer yet for this child, so a No or Maybe stays put.
+// "Yes to every game": fills in every game on the list that has no answer yet for this child, so a No stays put.
 // Coaches who asked for availability alerts get one alert (for the next game), not one per game.
 async function avAllYes(){const n=avAllCur;if(!n)return;const src=canWrite?AV:AV_MINE;
   const todo=avAllItems().filter(m=>!(src[m.id]||{})[n]);if(!todo.length){toast("Every game already has an answer.");return}
@@ -1030,17 +1030,17 @@ function availAllView(){const kids=canWrite?[]:myKids();
   const gm=m=>m.tourn?`<b>${esc(tDays(m.tourn).length>1?tRange(m.tourn):shortDay(m.date))}</b><br><span class="hint">🏆 ${esc(m.tourn.name||"Tournament")}</span>`:`<b>${esc(shortDay(m.date))}</b><br><span class="hint">${esc(m.ha==="A"?"at ":"v ")}${esc(m.opp)}${m.ko?` · ${esc(m.ko)}`:""}</span>`;
   avAllCur=n;const gOk=!n||gameName(n),open=n&&gOk?games.filter(m=>!((canWrite?AV:AV_MINE)[m.id]||{})[n]).length:0;
   const rows=!n?`<p class="hint">Choose ${canWrite?`a ${PRN.kid}`:`your ${PRN.kid}`} above.</p>`:`
-    <h3>Games</h3>${!gOk?`<p class="hint">${esc(n)} is training with us for now, so there are no games to answer yet. The coach will let you know when ${PRN.sh} can play.</p>`:""}${gOk&&open>1?`<div class="btns"><button class="btn gold" id="avAllYes">✅ Yes to every game (${open})</button></div><p class="hint" style="margin:0">Fills in every game below that hasn't got an answer yet. Any No or Maybe stays as it is, and you can change any game after.</p>`:""}${!gOk?"":games.length?`<div class="av">${games.map(m=>avRow(n,((canWrite?AV:AV_MINE)[m.id]||{})[n],"av",(AVBY[m.id]||{})[n],` data-mid="${esc(m.id)}"`,gm(m))).join("")}</div>`:`<p class="hint">No games coming up yet.</p>`}
+    <h3>Games</h3>${!gOk?`<p class="hint">${esc(n)} is training with us for now, so there are no games to answer yet. The coach will let you know when ${PRN.sh} can play.</p>`:""}${gOk&&open>1?`<div class="btns"><button class="btn gold" id="avAllYes">✅ Yes to every game (${open})</button></div><p class="hint" style="margin:0">Fills in every game below that hasn't got an answer yet. Any No stays as it is, and you can change any game after.</p>`:""}${!gOk?"":games.length?`<div class="av">${games.map(m=>avRow(n,((canWrite?AV:AV_MINE)[m.id]||{})[n],"av",(AVBY[m.id]||{})[n],` data-mid="${esc(m.id)}"`,gm(m))).join("")}</div>`:`<p class="hint">No games coming up yet.</p>`}
     ${(()=>{const evs=EV_ON?evComing().filter(x=>x.rsvp):[];return evs.length?`<h3>Events</h3><div class="av">${evs.map(x=>avRow(n,((canWrite?AV:AV_MINE)["e:"+x.id]||{})[n],"av",(AVBY["e:"+x.id]||{})[n],` data-mid="e:${esc(x.id)}"`,`<b>${esc(shortDay(x.date))}</b><br><span class="hint">${evIc(x)} ${esc(x.title)}</span>`)).join("")}</div>`:""})()}
     ${sess.length?`<h3>Training</h3><div class="av">${sess.map(d=>avRow(n,((canWrite?TAV:TAV_MINE)[d]||{})[n],"tav",(TAVBY[d]||{})[n],` data-day="${d}"`,`<b>${esc(shortDay(d))}</b><br><span class="hint">${esc(clock(TR.start))} to ${esc(clock(TR.finish))}</span>`)).join("")}</div>`:""}`;
   return `<section class="card stack"><h2>Can ${PRN.s} make it?</h2>
-    <p class="hint">${canWrite?avCoachHint():`${kids.length?`Answering for ${esc(n||kids[0])}.`:""} Say Yes, Maybe or No for every game and tournament coming up this season, or say yes to them all in one tap. You can change an answer any time. Only the coaches can see the answers.`}${!kids.length&&PL_ON&&!canWrite?` Got a family code? <button class="mini" data-view="parents" data-pnext="availall">Sign in</button>`:""}</p>
+    <p class="hint">${canWrite?avCoachHint():`${kids.length?`Answering for ${esc(n||kids[0])}.`:""} Say Yes or No for every game and tournament coming up this season, or say yes to them all in one tap. You can change an answer any time. Only the coaches can see the answers.`}${!kids.length&&PL_ON&&!canWrite?` Got a family code? <button class="mini" data-view="parents" data-pnext="availall">Sign in</button>`:""}</p>
     ${pick}${rows}</section>`}
 const avCoachHint=()=>`You're a coach, so you can set the answer for any ${PRN.kid}, for example when a parent tells you on WhatsApp. It counts just like the parent's own answer, and a parent signed in with their family code sees it too. Tap ✕ to clear an answer.`;
 // the coaches' own answers go under the players' answers (in Fixtures a game row already has them, from fixAv)
 function avSummary(id){return avSummary0(id)+(view==="fixtures"&&!String(id).startsWith("t:")?"":cavBox(id))}
 function avSummary0(id){const a=AV[id]||{};const set=`<button class="mini" data-avset="${esc(id)}">Set answers</button>`;if(!Object.keys(a).length)return `Availability: no answers yet. Send the Parents' message to ask. ${set} ${askBtn("avpush",id)}`;const c={yes:[],maybe:[],no:[]};Object.entries(a).forEach(([n,v])=>c[v]&&c[v].push(n));const w=avWaiting(id);
-  return `Availability: ✅ ${c.yes.length} ❔ ${c.maybe.length} ❌ ${c.no.length}${w.length?` ⏳ ${w.length}`:""}${c.no.length?` (can't make it: ${c.no.map(esc).join(", ")})`:""}${w.length?`<br>Not answered yet: ${w.map(esc).join(", ")} <button class="mini" data-chase="${esc(id)}">Chase replies</button> ${askBtn("avpush",id)} ${set}`:` · Everyone has answered. ${set}`}`}
+  return `Availability: ✅ ${c.yes.length} ❌ ${c.no.length}${w.length?` ⏳ ${w.length}`:""}${c.no.length?` (can't make it: ${c.no.map(esc).join(", ")})`:""}${w.length?`<br>Not answered yet: ${w.map(esc).join(", ")} <button class="mini" data-chase="${esc(id)}">Chase replies</button> ${askBtn("avpush",id)} ${set}`:` · Everyone has answered. ${set}`}`}
 // "Ask by push": a "can your child make it?" alert now, to the phones of parents still to answer (signed in with a family code,
 // alerts on), opening that game, tournament or training day. The notify function checks it's a coach, at most once an hour each.
 const askOk=()=>!!(sb&&CFG.vapidPublicKey&&!window.DEMO);
@@ -1165,7 +1165,7 @@ const tSquadOpen=t=>!!t&&tEnd(t)>=todayLocal();
 function pickList(roster,a,avk=PICK.id){const lab={yes:"✅ Can make it",maybe:"❔ Maybe",no:"❌ Can't make it"};
   const c={yes:0,maybe:0,no:0,none:0};roster.forEach(p=>c[lab[a[p.name]]?a[p.name]:"none"]++);
   const flag=p=>PICK.set.has(p.name)?(a[p.name]==="no"?` <b class="pkwarn">⚠️ picked</b>`:""):(a[p.name]==="yes"?` <b class="pkwarn">not picked</b>`:"");
-  return `<p class="pkcount">${Object.keys(a).length?`✅ ${c.yes} can make it · ❔ ${c.maybe} maybe · ❌ ${c.no} can't · ${c.none} no answer`:"No availability answers yet."}</p>
+  return `<p class="pkcount">${Object.keys(a).length?`✅ ${c.yes} can make it · ❌ ${c.no} can't · ${c.none} no answer`:"No availability answers yet."}</p>
   <div class="av">${roster.map(p=>`<label class="row${PICK.set.has(p.name)&&a[p.name]==="no"?" pkbad":""}" for="pk-${esc(p.id)}" style="cursor:pointer"><span><input type="checkbox" id="pk-${esc(p.id)}" data-pk="${esc(p.name)}"${PICK.set.has(p.name)?" checked":""} style="width:20px;height:20px;vertical-align:-4px;margin-right:8px"><b>${esc(p.num??"")}</b> ${esc(p.name)}</span><span class="hint">${lab[a[p.name]]||"No answer"}${a[p.name]&&(AVBY[avk]||{})[p.name]?" (coach)":""}${flag(p)}</span></label>`).join("")}</div>
   <p class="hint pkn">${PICK.set.size} picked. A parent told you on WhatsApp? <button class="mini" data-avset="${esc(avk)}">Set answers</button></p>`}
 // answers that came in since the site was opened: reload them when Pick squad opens, or when the coach comes back to it.
@@ -1293,13 +1293,13 @@ function msgView(){const m=avTarget(msgMatch)||nextFixture();if(!m)return `<div 
 let msgMatch=null,msgChase=false;
 // a reminder for the parents' group naming only the players we haven't heard about
 function chaseText(m){const w=avWaiting(m.id);
-  return `⏳ Still waiting to hear about ${m.ev?`${m.ev.title} (${avWhen(m)})`:m.tourn?`the ${(m.tourn.name||"tournament").replace(/^the /i,"")} (${avWhen(m)})`:`${avWhen(m)}${m.opp?` ${m.ha==="A"?"at":"v"} ${m.opp}`:""}`}.\n\nNot answered yet: ${w.join(", ")}\n\nPlease tap your ${PRN.kid}'s name and choose Yes, Maybe or No, so we ${m.ev?"know who's coming":"can pick the squad"}:\n${siteUrl()}?avail=${encodeURIComponent(m.id)}\n\nThank you! ${TEAM.cheer||SP.ball}`}
+  return `⏳ Still waiting to hear about ${m.ev?`${m.ev.title} (${avWhen(m)})`:m.tourn?`the ${(m.tourn.name||"tournament").replace(/^the /i,"")} (${avWhen(m)})`:`${avWhen(m)}${m.opp?` ${m.ha==="A"?"at":"v"} ${m.opp}`:""}`}.\n\nNot answered yet: ${w.join(", ")}\n\nPlease tap your ${PRN.kid}'s name and choose Yes or No, so we ${m.ev?"know who's coming":"can pick the squad"}:\n${siteUrl()}?avail=${encodeURIComponent(m.id)}\n\nThank you! ${TEAM.cheer||SP.ball}`}
 function chaseView(){const m=avTarget(msgMatch);if(!m)return `<div class="card empty">That fixture couldn't be found.</div>`;const w=avWaiting(m.id);
   if(!w.length)return `<section class="card stack"><h2>Chase replies</h2><p>Everyone has answered for this ${m.ev?"event":m.tourn?"tournament":"game"}. Nothing to chase.</p><div class="btns"><button class="btn ghost" data-view="fixtures">Back to fixtures</button></div></section>`;
   return `<section class="card stack"><h2>Chase replies</h2>${whenBar(m.date,m.ev?m.ev.title:m.tourn?m.tourn.name||"Tournament":`${m.ha==="A"?"Away at":m.ha==="H"?"Home to":"v"} ${m.opp||""}`)}<p class="hint">${w.length} ${w.length===1?"player hasn't":"players haven't"} answered yet. Send this to the parents' WhatsApp group. It names only first names, and the answers stay private to the coaches.</p>
   <textarea id="msgText" rows="10" style="width:100%;font:15px var(--body)">${esc(chaseText(m))}</textarea>
   <div class="btns"><button class="btn" id="waMsg">Open in WhatsApp</button><button class="btn ghost" id="copyMsg">Copy message</button><button class="btn ghost" data-view="fixtures">Back to fixtures</button></div>
-  ${askOk()?`<p class="hint" style="margin:0">Or send a push to the phones of parents still to answer. It opens this ${m.tourn?"tournament":"game"} so they can tap Yes, Maybe or No. Only phones with alerts on and signed in with their family code get it.</p><div class="btns">${askBtn("avpush",m.id).replace('class="mini"','class="btn gold"')}</div>`:""}</section>`}
+  ${askOk()?`<p class="hint" style="margin:0">Or send a push to the phones of parents still to answer. It opens this ${m.tourn?"tournament":"game"} so they can tap Yes or No. Only phones with alerts on and signed in with their family code get it.</p><div class="btns">${askBtn("avpush",m.id).replace('class="mini"','class="btn gold"')}</div>`:""}</section>`}
 
 // ---------- match alerts (phone notifications) ----------
 // Families turn these on per phone. The "notify" Supabase function sends kick-off reminders 10 and 2 minutes (not for tournament games)
@@ -1935,7 +1935,7 @@ function tavCard(){if(!TAV_ON||!TR)return "";const d=tavNext();if(!d)return "";
   const a=TAV[d]||{},c={yes:[],maybe:[],no:[]};Object.entries(a).forEach(([n,v])=>c[v]&&c[v].push(n));
   const w=players.filter(p=>p.current&&!a[p.name]).sort((x,y)=>(+x.num||99)-(+y.num||99)).map(p=>p.name);
   return `<section class="card stack edit-only"><h3>Who's coming on ${esc(shortDay(d))}</h3>
-    <p style="margin:0">✅ ${c.yes.length} ❔ ${c.maybe.length} ❌ ${c.no.length}${w.length?` ⏳ ${w.length}`:""}</p>
+    <p style="margin:0">✅ ${c.yes.length} ❌ ${c.no.length}${w.length?` ⏳ ${w.length}`:""}</p>
     ${c.yes.length?`<p class="hint" style="margin:0"><b>Coming:</b> ${c.yes.map(esc).join(", ")}</p>`:""}${c.maybe.length?`<p class="hint" style="margin:0"><b>Maybe:</b> ${c.maybe.map(esc).join(", ")}</p>`:""}${c.no.length?`<p class="hint" style="margin:0"><b>Not coming:</b> ${c.no.map(esc).join(", ")}</p>`:""}${w.length?`<p class="hint" style="margin:0"><b>Not answered yet:</b> ${w.map(esc).join(", ")}</p>`:`<p class="hint" style="margin:0">Everyone has answered.</p>`}
     <p class="hint" style="margin:0">Parents who haven't answered get a reminder on their phone 24 hours before, if they have alerts on and have signed in with their family code. Only coaches see this.</p>
     ${CAV_ON?`<h3 style="margin:6px 0 0">Coaches</h3>${cavBox("tr:"+d)}`:""}
@@ -3396,7 +3396,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
 // Weekly training in the Fixtures list: one slim row per session for the next four weeks, so parents can say if their
 // child is coming right there (same answers as the Training page and ?tavail, public.training_availability).
 // Weeks off show as "No training". Hidden when a competition filter is on or another season is picked.
-// A coach who is also a parent picks their own child once on this phone, and gets that child's Yes/Maybe/No in each
+// A coach who is also a parent picks their own child once on this phone, and gets that child's Yes/No in each
 // training row as well as the counts (coaches sign in by email, so they have no family-code link to a child).
 const coachKid=()=>{let n=null;try{n=localStorage.getItem(SK+"-coachkid")}catch(e){}return n&&players.some(p=>p.current&&p.name===n)?n:null};
 document.addEventListener("change",e=>{if(e.target.id!=="coachName"||!canWrite)return;const v=e.target.value.trim().slice(0,40),c=CTEAM.find(x=>x.email===myCoachEmail());
@@ -3404,7 +3404,7 @@ document.addEventListener("change",e=>{if(e.target.id!=="coachName"||!canWrite)r
 document.addEventListener("change",e=>{if(e.target.id!=="coachKid")return;try{localStorage.setItem(SK+"-coachkid",e.target.value||"")}catch(err){}render()});
 function coachKidPick(){if(!canWrite||compFilter)return "";const n=coachKid();
   return `<label class="f edit-only trkid">Your own ${esc(PRN.kid)} (to answer games${TAV_ON&&TR?" and training":""} here)<select id="coachKid"><option value="">None</option>${players.filter(p=>p.current).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option${p.name===n?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label>`}
-// Games (and tournaments) in Fixtures get the same inline Yes/Maybe/No as training, so a parent signed in with their
+// Games (and tournaments) in Fixtures get the same inline Yes/No as training, so a parent signed in with their
 // family code answers everything in one list instead of opening each game (U11s parents, 9 Nov 2026). Training-only
 // players are left out. A coach gets their own child's row (picked once above the list).
 function fixAv(id){if(view!=="fixtures")return "";const k=` data-mid="${esc(id)}"`;
@@ -3414,13 +3414,13 @@ function fixAv(id){if(view!=="fixtures")return "";const k=` data-mid="${esc(id)}
   return kids.length?`<div class="trav fxav">${kids.map(n=>avRow(n,(AV_MINE[id]||{})[n],"av",false,k,kids.length>1?"":"Can make it?")).join("")}</div>`:""}
 function fixAvAll(){if(canWrite||compFilter||!avAllItems().length)return "";const kids=myKids().filter(gameName);
   const open=kids.length?avAllItems().filter(m=>kids.some(n=>!(AV_MINE[m.id]||{})[n])).length:0;
-  return `<div class="note fxall" style="margin-bottom:8px">${kids.length?(open?`✋ ${open} game${open>1?"s":""} still need${open>1?"":"s"} an answer. Tap Yes, Maybe or No on each one below, or`:`✅ You've answered every game. Change any answer below, or`):`Say if your ${esc(PRN.kid)} can make each game and training session, all on one page:`} <button class="mini" data-view="availall">${kids.length?"answer them all on one page":"Answer them all"}</button></div>`}
+  return `<div class="note fxall" style="margin-bottom:8px">${kids.length?(open?`✋ ${open} game${open>1?"s":""} still need${open>1?"":"s"} an answer. Tap Yes or No on each one below, or`:`✅ You've answered every game. Change any answer below, or`):`Say if your ${esc(PRN.kid)} can make each game and training session, all on one page:`} <button class="mini" data-view="availall">${kids.length?"answer them all on one page":"Answer them all"}</button></div>`}
 function trFixRows(){if(!TR||compFilter)return [];return trUpcoming(4).filter(x=>seasonOf(x.iso)===season).map(x=>({date:x.iso,pp:false,html:trFixRow(x)}))}
 function trFixRow(x){const d=new Date(x.iso+"T12:00:00"),day=`<div class="d"><b>${d.getDate()}</b>${MONTHS[d.getMonth()]}</div>`;
   if(x.off)return `<div class="trfix off">${day}<div class="o">🚫 No training this ${esc(TR.day)}</div></div>`;
   const when=`${clock(TR.start)} to ${clock(TR.finish)}${TR.venue?` · ${TR.venue.split(",")[0]}`:""}`;let body="";
   if(TAV_ON){if(canWrite){const a=TAV[x.iso]||{},c={yes:0,maybe:0,no:0};Object.values(a).forEach(v=>c[v]!=null&&c[v]++);const w=players.filter(p=>p.current&&!a[p.name]).length,mk=coachKid();
-      body=`<div class="trsum">✅ ${c.yes} ❔ ${c.maybe} ❌ ${c.no}${w?` ⏳ ${w}`:""} <button class="mini" data-tavopen="${x.iso}">Set answers</button>${w?` ${askBtn("tavpush",x.iso)}`:""}</div>${mk?`<div class="trav">${avRow(mk,a[mk],"tav",(TAVBY[x.iso]||{})[mk],` data-day="${x.iso}"`)}</div>`:""}${CAV_ON?`<div class="trav">${cavBox("tr:"+x.iso)}</div>`:""}`}
+      body=`<div class="trsum">✅ ${c.yes} ❌ ${c.no}${w?` ⏳ ${w}`:""} <button class="mini" data-tavopen="${x.iso}">Set answers</button>${w?` ${askBtn("tavpush",x.iso)}`:""}</div>${mk?`<div class="trav">${avRow(mk,a[mk],"tav",(TAVBY[x.iso]||{})[mk],` data-day="${x.iso}"`)}</div>`:""}${CAV_ON?`<div class="trav">${cavBox("tr:"+x.iso)}</div>`:""}`}
     else{const kids=myKids();body=kids.length?`<div class="trav">${kids.map(n=>avRow(n,(TAV_MINE[x.iso]||{})[n],"tav",false,` data-day="${x.iso}"`,kids.length>1?"":`Coming?`)).join("")}</div>`
       :`<div class="trsum"><button class="mini" data-tavopen="${x.iso}">Say if your ${esc(PRN.kid)} is coming</button></div>`}}
   else if(canWrite&&CAV_ON)body=`<div class="trav">${cavBox("tr:"+x.iso)}</div>`;
@@ -4679,7 +4679,7 @@ function insPos(games,names){const out={},zl=RUGBY?["Forwards","Backs"]:SP.keepe
 // ---- availability tab ----
 function insAvail(){const asked=seasonMatches().filter(m=>!m.postponed&&m.stage!=="placeholder"&&AV[m.id]&&Object.keys(AV[m.id]).length);
   if(!asked.length)return `<section class="card"><h3>Availability</h3><p class="hint">Once parents (or coaches) start answering <b>Can you play?</b> for games, you'll see who's usually available and who never replies.</p></section>`;
-  const names=insRoster(asked),K=[["yes","Available","win"],["maybe","Maybe","draw"],["no","Can't play","loss"],["","No reply","none"]];let html="";
+  const names=insRoster(asked),K=[["yes","Available","win"],["no","Can't play","loss"],["","No reply","none"]];let html="";
   if(asked.length){const rows=names.map(n=>{const c={yes:0,maybe:0,no:0,"":0};asked.forEach(m=>{const v=(AV[m.id]||{})[n];c[v in c?v:""]++});return {n,c}}).sort((a,b)=>b.c[""]-a.c[""]||a.c.yes-b.c.yes);
     const quiet=rows.filter(o=>o.c[""]/asked.length>=.5).map(o=>o.n);
     html+=`<section class="card"><h3>Who's available</h3><p class="hint">Answers for the ${asked.length} game${asked.length===1?"":"s"} this season where availability was asked, most "no reply" first.</p>
@@ -4813,7 +4813,7 @@ function insCover(m,names,starts,link){const av=AV[m.id]||{},c={yes:0,maybe:0,no
     const st=yes.length<need[i]?"short":yes.length===need[i]?"just":"ok";
     return `<div class="cv-r cv-${st}"><b>${z}</b><span>${yes.length?yes.map(esc).join(", "):"Nobody yet"}${may.length?` <i>(maybe: ${may.map(esc).join(", ")})</i>`:""}</span><em>${st==="short"?`⚠ need ${need[i]}`:st==="just"?"just enough":"✓"}</em></div>`}).join("");
   const gaps=ZL.filter((z,i)=>pool.filter(nm=>canPlay(nm,starts).z.includes(i)).length<need[i]);
-  return `<section class="card"><h3>Cover for the next game</h3><p class="hint">${link?`<button class="mini" data-md="${esc(m.id)}">v ${esc(m.opp||"TBC")}, ${esc(insDate(m))}</button> `:""}${asked?`<b>${c.yes}</b> available, ${c.maybe} maybe, ${c.no} can't play, ${names.length-c.yes-c.maybe-c.no} not replied. A full side is ${SIDE}.`:`Nobody has answered <b>Can you play?</b> yet, so this counts everyone who hasn't said no.`}</p>
+  return `<section class="card"><h3>Cover for the next game</h3><p class="hint">${link?`<button class="mini" data-md="${esc(m.id)}">v ${esc(m.opp||"TBC")}, ${esc(insDate(m))}</button> `:""}${asked?`<b>${c.yes}</b> available, ${c.no} can't play, ${names.length-c.yes-c.maybe-c.no} not replied. A full side is ${SIDE}.`:`Nobody has answered <b>Can you play?</b> yet, so this counts everyone who hasn't said no.`}</p>
     ${gaps.length?`<p class="ins-call">Short in ${gaps.map(z=>`<b>${z.toLowerCase()}</b>`).join(" and ")}. Worth asking who else could cover.</p>`:""}
     <div class="cv">${rows}</div><p class="hint" style="margin-top:6px">"Need" is how many your usual ${RUGBY?"line-up":`formation (${esc(FORM0)})`} uses there. Where a ${esc(PL.replace(/s$/,""))} can play comes from <b>Who can play where</b> below.</p></section>`}
 // depth chart: everyone who can play in each part of the pitch
@@ -5454,7 +5454,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("a.maplink,.hero a.pill"))return;
   const t=e.target.closest("button,tr.click,[data-edit],[data-tour],.match,.pom-row[data-player]");if(!t)return;
   if(t.closest("#gfxView"))return;
-  if(t.tagName!=="BUTTON"&&e.target.closest(".fxav"))return;   // the gap around Yes/Maybe/No in a Fixtures row
+  if(t.tagName!=="BUTTON"&&e.target.closest(".fxav"))return;   // the gap around Yes/No in a Fixtures row
   if(t.dataset.lb){lbAction(t.dataset.lb);return}
   if(t.dataset.photo){lbOpen(t.dataset.photo);return}
   if(t.dataset.ics){const m=matches.find(x=>x.id===t.dataset.ics);if(m)downloadIcs(m);return}
@@ -6046,7 +6046,7 @@ function ntRead(){const v=id=>{const el=$("#"+id);return el?el.value:""};if(!ntE
 // ---------- team events in the diary: presentation night, fundraiser, Christmas party... (26 Nov 2026) ----------
 // public.team_events (supabase/46_team_events.sql). Coaches add them; they show in Fixtures with the games, tournaments
 // and training, on the home page while they're coming up, and in the calendar feed. Anyone with the link sees them
-// (no names in them). With "Ask who's coming" on, parents answer Yes/Maybe/No in the usual availability table with
+// (no names in them). With "Ask who's coming" on, parents answer Yes/No in the usual availability table with
 // match_id "e:<event id>", so the counts, Set answers, Chase replies, Ask by push and coach alerts all work as for a
 // game. Training-only players are asked too. "Send to phones" asks the notify function to push it ({event: id}).
 const EV_KINDS={party:["🥳","Party"],presentation:["🏆","Presentation night"],fundraiser:["💷","Fundraiser"],social:["🎉","Team social"],meeting:["🗣️","Parents' meeting"],other:["📌","Something else"]};
@@ -6063,7 +6063,7 @@ function evOpenIt(id){evOpen=id;evEdit=null;setView("event");try{history.replace
 // the answers for an event: counts and the coach's buttons, or the parent's own children
 function evAnswers(x,slim){const id="e:"+x.id;if(!x.rsvp)return "";
   if(canWrite){if(slim){const a=AV[id]||{},c={yes:0,maybe:0,no:0};Object.values(a).forEach(v=>c[v]!=null&&c[v]++);const w=avWaiting(id).length,mk=coachKid();
-      return `<div class="trsum">✅ ${c.yes} ❔ ${c.maybe} ❌ ${c.no}${w?` ⏳ ${w}`:""} <button class="mini" data-avset="${esc(id)}">Set answers</button>${w?` ${askBtn("avpush",id)}`:""}</div>${mk?`<div class="trav">${avRow(mk,a[mk],"av",(AVBY[id]||{})[mk],` data-mid="${esc(id)}"`)}</div>`:""}`}
+      return `<div class="trsum">✅ ${c.yes} ❌ ${c.no}${w?` ⏳ ${w}`:""} <button class="mini" data-avset="${esc(id)}">Set answers</button>${w?` ${askBtn("avpush",id)}`:""}</div>${mk?`<div class="trav">${avRow(mk,a[mk],"av",(AVBY[id]||{})[mk],` data-mid="${esc(id)}"`)}</div>`:""}`}
     return `<p class="hint" style="margin:0">${avSummary0(id)}</p>`}
   const kids=myKids();
   if(kids.length)return `<div class="trav">${kids.map(n=>avRow(n,(AV_MINE[id]||{})[n],"av",false,` data-mid="${esc(id)}"`,kids.length>1?"":"Coming?")).join("")}</div>`;
@@ -6095,13 +6095,13 @@ function evForm(){const f=evEdit;if(!EV_ON)return `<section class="card stack"><
     <div class="grid2"><label class="f">Starts (optional)<input type="time" id="evS" value="${esc(f.start)}"></label><label class="f">Finishes (optional)<input type="time" id="evF" value="${esc(f.finish)}"></label></div>
     <label class="f">Where (optional)<input type="text" id="evV" maxlength="160" value="${esc(f.venue)}" placeholder="Name of the place, and the postcode"></label>
     <label class="f">Details (optional)<textarea id="evB" rows="5" maxlength="1500" placeholder="What to bring, what to wear, food, who's welcome...">${esc(f.details)}</textarea></label>
-    <label class="chk"><input type="checkbox" id="evR"${f.rsvp?" checked":""}> Ask who's coming (parents tap Yes, Maybe or No, like a game)</label>
+    <label class="chk"><input type="checkbox" id="evR"${f.rsvp?" checked":""}> Ask who's coming (parents tap Yes or No, like a game)</label>
     ${askOk()?`<label class="chk"><input type="checkbox" id="evPush"${f.id?"":" checked"}> Send it to phones that have alerts on${f.id?" (again)":""}</label>`:""}
     <p class="hint" style="margin:0">Anyone with the team's link can see events, so don't put children's surnames or private details here.</p>
     <div class="btns"><button class="btn gold" id="evSave"${evBusy?" disabled":""}>${f.id?"Save":"Add to the diary"}</button><button class="btn ghost" id="evCancel">Cancel</button></div></section>`}
 function evRead(){const v=id=>{const el=$("#"+id);return el?el.value:""};if(!evEdit||!$("#evT"))return;
   Object.assign(evEdit,{title:v("evT").trim(),date:v("evD"),start:v("evS"),finish:v("evF"),venue:v("evV").trim(),cost:v("evC").trim(),details:v("evB").trim(),rsvp:!!($("#evR")&&$("#evR").checked)})}
-function evText(x){return `${evIc(x)} ${TEAM.ageGroup?TEAM.ageGroup+": ":""}${x.title}\n📅 ${evLong(x)}${evTime(x)?`, ${evTime(x)}`:""}${x.venue?`\n📍 ${x.venue}`:""}${x.cost?`\n💷 ${x.cost}`:""}${x.details?`\n\n${x.details}`:""}\n\n${x.rsvp?`Please tap Yes, Maybe or No so we know who's coming:\n`:"All the details:\n"}${evUrl(x)}\n\nThank you! ${TEAM.cheer||SP.ball}`}
+function evText(x){return `${evIc(x)} ${TEAM.ageGroup?TEAM.ageGroup+": ":""}${x.title}\n📅 ${evLong(x)}${evTime(x)?`, ${evTime(x)}`:""}${x.venue?`\n📍 ${x.venue}`:""}${x.cost?`\n💷 ${x.cost}`:""}${x.details?`\n\n${x.details}`:""}\n\n${x.rsvp?`Please tap Yes or No so we know who's coming:\n`:"All the details:\n"}${evUrl(x)}\n\nThank you! ${TEAM.cheer||SP.ball}`}
 function evIcs(x){const e=s=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\n/g,"\\n"),d=x.date.replace(/-/g,""),hm=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");return m?m[1].padStart(2,"0")+m[2]+"00":""};
   const nx=new Date(x.date+"T12:00:00Z");nx.setUTCDate(nx.getUTCDate()+1);const s=hm(x.start);let f=hm(x.finish);if(s&&(!f||f<=s))f=String(Math.min(23,+s.slice(0,2)+2)).padStart(2,"0")+s.slice(2);
   const when=s?[`DTSTART;TZID=Europe/London:${d}T${s}`,`DTEND;TZID=Europe/London:${d}T${f}`]:[`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${nx.toISOString().slice(0,10).replace(/-/g,"")}`];

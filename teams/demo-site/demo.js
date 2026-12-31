@@ -70,7 +70,7 @@ function season(){
     M({id:id(day(14),"Northfield Lions"),date:day(14),opp:"Northfield Lions",ha:"H",venue:HOME,comp:"League Cup",ko:"10:00"}),
     M({id:id(day(21),"Meadow Park"),date:day(21),opp:"Meadow Park",ha:"A",venue:"Meadow Park Fields",comp:"League",ko:"10:30"}),
     M({id:id(day(28),"Oakwood Rangers"),date:day(28),opp:"Oakwood Rangers",ha:"H",venue:HOME,comp:"League",ko:"10:30"}));
-  const next=matches.find(m=>m.date===day(7)).id,st={Poppy:"maybe",Harper:"no",Zara:"maybe"};
+  const next=matches.find(m=>m.date===day(7)).id,st={Poppy:"no",Harper:"no",Zara:"no"};
   const back=((new Date().getDay()+4)%7)||7,wed=[0,1,2,3].map(i=>day(-back-7*i));   // the last four Wednesday sessions
   return {players,matches,
     // a tournament we've entered where the groups haven't been drawn yet
